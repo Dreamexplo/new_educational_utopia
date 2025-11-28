@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>个人导航站示例</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f3f4f6;
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      background: #0ea5a9;
+      color: white;
+      padding: 16px;
+      text-align: center;
+      font-size: 24px;
+    }
+    main {
+      max-width: 900px;
+      margin: 20px auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      padding: 16px;
+      text-align: center;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    }
+    .card a {
+      text-decoration: none;
+      color: #0ea5a9;
+      font-weight: bold;
+      display: block;
+      margin-top: 8px;
+    }
+    footer {
+      text-align: center;
+      padding: 12px;
+      color: #6b7280;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>我的快捷导航站</header>
+
+  <main>
+    <!-- 示例导航卡片 -->
+    <div class="card">
+      <div>搜索引擎</div>
+      <a href="https://www.google.com" target="_blank">Google</a>
+      <a href="https://www.bing.com" target="_blank">Bing</a>
+      <a href="https://www.baidu.com" target="_blank">百度</a>
+    </div>
+
+    <div class="card">
+      <div>社交平台</div>
+      <a href="https://www.twitter.com" target="_blank">Twitter</a>
+      <a href="https://www.facebook.com" target="_blank">Facebook</a>
+      <a href="https://www.instagram.com" target="_blank">Instagram</a>
+    </div>
+
+    <div class="card">
+      <div>学习资源</div>
+      <a href="https://www.coursera.org" target="_blank">Coursera</a>
+      <a href="https://www.khanacademy.org" target="_blank">Khan Academy</a>
+      <a href="https://www.edx.org" target="_blank">edX</a>
+    </div>
+
+    <div class="card">
+      <div>工具与开发</div>
+      <a href="https://codepen.io" target="_blank">CodePen</a>
+      <a href="https://jsfiddle.net" target="_blank">JSFiddle</a>
+      <a href="https://github.com" target="_blank">GitHub</a>
+    </div>
+  </main>
+
+  <footer>© 2025 我的导航站 | 可自定义 URL 和分类</footer>
+
+</body>
+</html>

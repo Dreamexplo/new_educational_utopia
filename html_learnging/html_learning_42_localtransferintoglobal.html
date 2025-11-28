@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>把本地设备变成可被远程访问的服务器 — 教学课件</title>
+  <style>
+    :root{--bg:#f8fafc;--card:#ffffff;--accent:#0ea5a9;--muted:#475569;--danger:#ef4444}
+    *{box-sizing:border-box}
+    body{font-family:Inter,Segoe UI,Arial; margin:0; background:var(--bg); color:#0f172a}
+    header{padding:18px 20px; display:flex; align-items:center; gap:12px; border-bottom:1px solid #e6eef8}
+    h1{font-size:18px;margin:0}
+    main{max-width:1100px;margin:18px auto;padding:0 18px}
+    .layout{display:grid; grid-template-columns:340px 1fr; gap:16px}
+    .card{background:var(--card); border-radius:10px; padding:14px; box-shadow:0 6px 20px rgba(12,18,31,0.04)}
+    .small{font-size:13px;color:var(--muted)}
+    .btn{background:var(--accent); color:#fff; border:none; padding:8px 10px; border-radius:8px; cursor:pointer}
+    .code{background:#0b1220;color:#e6eef8;padding:10px;border-radius:8px;font-family:monospace;overflow:auto}
+    .row{display:flex;gap:8px;align-items:center}
+    label{display:block;margin:6px 0;font-size:14px}
+    input[type=text], select{width:100%;padding:8px;border-radius:8px;border:1px solid #e6eef8}
+    .diagram{height:260px;border-radius:8px;border:1px dashed #e6eef8;display:flex;align-items:center;justify-content:center}
+    .step{margin-bottom:10px}
+    .warn{background:#fff7ed;color:#92400e;padding:8px;border-radius:8px}
+    footer{padding:12px 18px;text-align:center;color:var(--muted);font-size:13px}
+    @media (max-width:900px){.layout{grid-template-columns:1fr} .diagram{height:200px}}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>本地设备 → 远程服务器：一步步教学（交互式）</h1>
+    <div style="margin-left:auto" class="small">可靠 · 简约 · 课堂可用</div>
+  </header>
+
+  <main>
+    <div class="layout">
+      <aside class="card">
+        <h3>教学目标</h3>
+        <ul class="small">
+          <li>理解把本地设备暴露到公网的基本路径</li>
+          <li>掌握端口转发、动态域名、SSH 远程访问与 HTTPS 配置</li>
+          <li>学会安全加固与风险评估</li>
+        </ul>
+
+        <hr />
+        <h4 class="small">实验环境设置（建议）</h4>
+        <ol class="small">
+          <li>一台运行 Linux/Mac/Windows 的本地设备（示例以 Ubuntu 为主）。</li>
+          <li>家庭或办公室路由器，能配置端口转发 / DMZ。</li>
+          <li>公网 IP（动态或固定），或使用动态 DNS 服务。</li>
+        </ol>
+
+        <hr />
+        <h4 class="small">安全提示（必须强调）</h4>
+        <div class="warn small">暴露服务到公网会带来风险：请始终使用强口令/密钥、启用防火墙、及时打补丁，并限制访问来源 IP。生产级服务推荐使用云或托管方案。</div>
+
+      </aside>
+
+      <section>
+        <div class="card">
+          <h3>交互网络示意（点击切换模块）</h3>
+          <div class="row" style="margin-bottom:8px">
+            <label style="margin:0;flex:1"><input type="checkbox" id="toggle-nat" checked /> 路由器 NAT/端口转发</label>
+            <label style="margin:0"><input type="checkbox" id="toggle-ddns" checked /> 动态 DNS</label>
+            <label style="margin:0"><input type="checkbox" id="toggle-ssh" checked /> SSH 远程登录</label>
+          </div>
+          <div id="diagram" class="diagram small">[网络示意图]</div>
+          <div class="small" style="margin-top:8px">点击上面的复选框，观察图中组件（公网 IP、路由器、内网设备、端口转发、域名解析）如何变化。</div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <h3>一步步操作指南（核心步骤）</h3>
+          <div class="step">
+            <strong>1. 在本机运行服务（示例：简单 HTTP 服务器）</strong>
+            <div class="small" style="margin-top:6px">命令示例（Python）：</div>
+            <div class="code" id="cmd-serve"># 在项目目录下启动一个简单的 HTTP 服务（示例：端口 8000）
+
+# Python 3
+python3 -m http.server 8000
+
+# 或使用 Node.js（http-server 包）
+npx http-server -p 8000
+</div>
+            <div style="margin-top:8px" class="row"><button class="btn" onclick="copyText('cmd-serve')">复制命令</button><div class="small" style="margin-left:auto">默认监听本机所有接口（0.0.0.0）时可被局域网其他设备访问。</div></div>
+          </div>
+
+          <div class="step">
+            <strong>2. 确认本机局域网地址与防火墙规则</strong>
+            <div class="small" style="margin-top:6px">示例：</div>
+            <div class="code"># 查看本机 IP（Linux/macOS）
+ip addr show
+
+# 查看防火墙（Ubuntu + UFW）
+sudo ufw status
+
+# 允许端口 8000（示例）
+sudo ufw allow 8000/tcp</div>
+          </div>
+
+          <div class="step">
+            <strong>3. 在路由器上配置端口转发（Port Forwarding）</strong>
+            <div class="small" style="margin-top:6px">将公网端口（例如 8080）转发到你设备的局域网 IP 与端口（例如 192.168.1.42:8000）。路由器界面因厂商而异，通常在“NAT / Virtual Server / Port Forwarding”页面配置。</div>
+          </div>
+
+          <div class="step">
+            <strong>4. 动态 DNS（若无固定公网 IP）</strong>
+            <div class="small" style="margin-top:6px">注册一个 DDNS 服务（如：DuckDNS、No-IP），在路由器或本地运行更新客户端，使域名始终解析到当前公网 IP。</div>
+          </div>
+
+          <div class="step">
+            <strong>5. 通过域名或公网 IP 访问</strong>
+            <div class="small" style="margin-top:6px">例如：<code>http://your-ddns.example:8080</code> 或 <code>http://203.0.113.45:8080</code></div>
+          </div>
+
+          <div class="step">
+            <strong>6. 如果需要安全访问：建立 SSH 隧道或配置 HTTPS</strong>
+            <div class="small" style="margin-top:6px">示例 - 使用 SSH 反向隧道（当路由器无法配置端口转发时）：</div>
+            <div class="code"># 在远程 VPS 上有公网 IP（作为跳板），运行以下命令将本地 8000 端口映射到 VPS 的 9000
+# 在本地设备上执行：
+ssh -R 0.0.0.0:9000:localhost:8000 user@vps.example.com
+
+# 然后远程用户访问：http://vps.example.com:9000
+</div>
+            <div class="small" style="margin-top:6px">示例 - 使用 Let's Encrypt 为你的域名配置 HTTPS（基于 Nginx）：</div>
+            <div class="code"># 安装 certbot 并获取证书
+sudo apt install certbot python3-certbot-nginx
+sudo certbot --nginx -d example.your-ddns.org
+
+# certbot 会自动为 Nginx 配置 HTTPS（请先配置反向代理或在 VPS 上代理到本地设备）</div>
+          </div>
+
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <h3>安全加固清单（互动打勾）</h3>
+          <div class="small" style="display:flex;flex-direction:column;gap:8px">
+            <label><input type="checkbox" id="chk-sshkey" /> 使用 SSH Key，禁用密码登录</label>
+            <label><input type="checkbox" id="chk-ufw" /> 启用 UFW 并只开放必要端口</label>
+            <label><input type="checkbox" id="chk-fail2ban" /> 安装 fail2ban 限制暴力登录</label>
+            <label><input type="checkbox" id="chk-updates" /> 自动更新关键安全补丁</label>
+            <label><input type="checkbox" id="chk-backup" /> 定期备份与事件响应计划</label>
+          </div>
+        </div>
+
+      </section>
+    </div>
+
+    <section class="card" style="margin-top:14px">
+      <h3>教师讲稿要点与常见问题</h3>
+      <div class="small">
+        <strong>要点：</strong>
+        <ul>
+          <li>强调风险：家庭预算设备和生产服务器的差异。</li>
+          <li>演示端口转发、DDNS 与 SSH 隧道的区别与适用场景。</li>
+          <li>介绍 HTTPS、证书与反向代理基本概念。</li>
+        </ul>
+        <strong>常见问题：</strong>
+        <ol>
+          <li>Q：为什么外网访问不通？ A：检查本机防火墙、路由器端口转发、ISP 是否屏蔽端口。</li>
+          <li>Q：如何保护 SSH？ A：使用密钥、改用非标准端口、限制来源 IP、使用 fail2ban。</li>
+          <li>Q：是否可以直接把家用路由器放在 DMZ？ A：谨慎，DMZ 会极大增加风险。</li>
+        </ol>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>生成：AI 课件 · 内容为教学示例，请在真实部署前做风险评估与测试。</footer>
+
+<script>
+// 交互逻辑：更新示意图与复制功能
+function copyText(id){
+  const el = document.getElementById(id);
+  const text = el.innerText || el.textContent;
+  navigator.clipboard && navigator.clipboard.writeText(text).then(()=>alert('已复制到剪贴板'));
+}
+
+const diagram = document.getElementById('diagram');
+function renderDiagram(){
+  const nat = document.getElementById('toggle-nat').checked;
+  const ddns = document.getElementById('toggle-ddns').checked;
+  const ssh = document.getElementById('toggle-ssh').checked;
+  diagram.innerHTML = '';
+  const wrapper = document.createElement('div'); wrapper.style.display='flex'; wrapper.style.alignItems='center'; wrapper.style.justifyContent='center'; wrapper.style.gap='16px';
+
+  const pub = document.createElement('div'); pub.style.textAlign='center'; pub.innerHTML = '<div style="font-weight:700">公网</div><div class="small">203.0.113.45</div>';
+  const router = document.createElement('div'); router.style.textAlign='center'; router.innerHTML = '<div style="font-weight:700">路由器</div><div class="small">NAT</div>';
+  const local = document.createElement('div'); local.style.textAlign='center'; local.innerHTML = '<div style="font-weight:700">本地设备</div><div class="small">192.168.1.42:8000</div>';
+  wrapper.appendChild(pub); wrapper.appendChild(router); wrapper.appendChild(local);
+
+  // overlays
+  if(nat){
+    const pf = document.createElement('div'); pf.className='small'; pf.style.position='absolute'; pf.style.top='46px'; pf.style.left='40%'; pf.style.padding='6px 10px'; pf.style.borderRadius='8px'; pf.style.background='#ecfeff'; pf.textContent='端口转发: 公网:8080 → 192.168.1.42:8000'; diagram.appendChild(pf);
+  }
+  if(ddns){
+    const dns = document.createElement('div'); dns.className='small'; dns.style.position='absolute'; dns.style.top='10px'; dns.style.right='20px'; dns.style.padding='6px 10px'; dns.style.borderRadius='8px'; dns.style.background='#fff7ed'; dns.textContent='动态域名: myhome.duckdns.org → 203.0.113.45'; diagram.appendChild(dns);
+  }
+  if(ssh){
+    const sshnote = document.createElement('div'); sshnote.className='small'; sshnote.style.position='absolute'; sshnote.style.bottom='12px'; sshnote.style.left='20px'; sshnote.style.padding='6px 10px'; sshnote.style.borderRadius='8px'; sshnote.style.background='#eef2ff'; sshnote.textContent='SSH 可用于安全远程登录或反向隧道'; diagram.appendChild(sshnote);
+  }
+
+  diagram.appendChild(wrapper);
+}
+
+['toggle-nat','toggle-ddns','toggle-ssh'].forEach(id=>document.getElementById(id).addEventListener('change', renderDiagram));
+renderDiagram();
+
+</script>
+</body>
+</html>

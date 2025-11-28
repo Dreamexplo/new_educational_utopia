@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<!-- 声明HTML5文档类型，确保浏览器以标准模式渲染页面 -->
+
+<html lang="zh-CN">
+<!-- 根元素，设置页面语言为简体中文，提升可访问性和SEO -->
+
+<head>
+  <meta charset="UTF-8">
+  <!-- 设置字符编码为UTF-8，支持中文等字符，避免乱码 -->
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- 配置视口，使页面适配移动设备宽度，初始缩放为1 -->
+
+  <title>教程：HTML中引用GitHub仓库资源</title>
+  <!-- 定义页面标题，显示在浏览器标签栏，描述教程主题 -->
+
+  <style>
+    body {
+      font-family: "Microsoft YaHei", Arial, sans-serif;
+      background: #f4f4f9;
+      margin: 20px;
+      line-height: 1.6;
+    }
+    /* 设置页面字体为微软雅黑（备用Arial），浅灰背景，20px外边距，行高1.6提高可读性 */
+
+    h1, h2 {
+      color: #333;
+    }
+    /* h1和h2标题使用深灰色，保持简洁专业外观 */
+
+    .tab-container {
+      max-width: 800px;
+      margin: 20px auto;
+      background: #fff;
+      padding: 20px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+    }
+    /* Tab容器：最大宽度800px，居中显示，白色背景，20px内边距，灰色边框，8px圆角 */
+
+    .tab-links {
+      background: #eee;
+      padding: 10px;
+      border-bottom: 1px solid #ccc;
+    }
+    /* Tab按钮区域：浅灰背景，10px内边距，底部1px灰色边框分隔按钮和内容 */
+
+    .tab-links button {
+      background: #ddd;
+      border: none;
+      padding: 10px 20px;
+      cursor: pointer;
+      margin-right: 5px;
+      border-radius: 4px;
+    }
+    /* Tab按钮：灰色背景，无边框，10x20px内边距，鼠标悬停显示指针，右边距5px，4px圆角 */
+
+    .tab-links button.active {
+      background: #fff;
+      border-bottom: 2px solid #3498db;
+    }
+    /* 激活的Tab按钮：白色背景，2px蓝色下边框，突出显示当前选中状态 */
+
+    .tab-content {
+      display: none;
+      padding: 20px;
+    }
+    /* Tab内容：默认隐藏，20px内边距提供内容空间 */
+
+    .tab-content.active {
+      display: block;
+    }
+    /* 激活的Tab内容：显示为块元素，呈现选中的内容 */
+
+    pre {
+      background: #f4f4f4;
+      padding: 10px;
+      border-left: 5px solid #ccc;
+      border-radius: 4px;
+      overflow-x: auto;
+    }
+    /* 代码块：浅灰背景，10px内边距，左侧5px灰色边框，4px圆角，支持水平滚动 */
+
+    code {
+      background: #f4f4f4;
+      padding: 2px 4px;
+      border-radius: 4px;
+      color: #d14;
+    }
+    /* 行内代码：浅灰背景，2x4px内边距，4px圆角，红色文字提高对比度 */
+
+    .example-section {
+      margin-top: 30px;
+    }
+    /* 示例区域：顶部30px外边距，与上方内容分隔 */
+
+    .example-section img {
+      max-width: 100%;
+      height: auto;
+      margin-top: 10px;
+    }
+    /* 示例图片：最大宽度100%确保响应式，高度自适应，顶部10px外边距 */
+  </style>
+  <!-- 样式结束，定义页面外观和布局 -->
+
+</head>
+<!-- 头部结束，包含元数据和样式 -->
+
+<body>
+  <h1>📚 教程：HTML中引用GitHub仓库资源</h1>
+  <!-- 主标题，带书本表情，清晰介绍教程主题 -->
+
+  <p>本教程展示如何在HTML中引用自己或他人的GitHub仓库资源（如图片、JSON等），通过Tab切换比较直接链接、GitHub Pages和CORS注意事项，并提供一个可视化示例，加载GitHub上的图片和JSON数据。代码逐行注释，风格参考您的文件，清晰易懂。</p>
+  <!-- 简介段落：概述教程内容，说明Tab功能和示例，强调清晰注释 -->
+
+  <div class="tab-container">
+    <!-- Tab容器：包含按钮和内容区域，用于比较不同引用方法 -->
+
+    <div class="tab-links">
+      <button class="active" onclick="openTab(event, 'raw')">直接GitHub链接</button>
+      <!-- 默认激活的Tab按钮，点击触发openTab函数，显示raw内容 -->
+
+      <button onclick="openTab(event, 'pages')">GitHub Pages</button>
+      <!-- Tab按钮，点击显示GitHub Pages内容 -->
+
+      <button onclick="openTab(event, 'cors')">CORS注意事项</button>
+      <!-- Tab按钮，点击显示CORS相关内容 -->
+    </div>
+    <!-- Tab按钮区域结束 -->
+
+    <div id="raw" class="tab-content active">
+      <!-- 直接链接Tab内容，默认显示 -->
+      <h2>使用直接GitHub链接</h2>
+      <!-- 标题：介绍通过直接链接引用GitHub资源的方法 -->
+
+      <p>通过<code>raw.githubusercontent.com</code>访问公开GitHub仓库的静态文件（如图片、JSON、脚本）。</p>
+      <!-- 说明：描述raw.githubusercontent.com的用途，code标签突出域名 -->
+
+      <pre><code>
+&lt;img src="https://raw.githubusercontent.com/username/repo/main/assets/image.png" alt="示例图片"&gt;
+      </code></pre>
+      <!-- 示例代码：展示如何通过raw链接嵌入GitHub仓库的图片 -->
+
+      <ul>
+        <li>确保仓库为公开（Public）。</li>
+        <!-- 条件：仓库必须设置为公开以允许访问 -->
+
+        <li>使用正确分支（如<code>main</code>）和文件路径。</li>
+        <!-- 注意：确保分支和路径准确，code标签突出main -->
+
+        <li>避免使用<code>github.com/username/repo/blob/</code>，因其返回HTML而非原始文件。</li>
+        <!-- 提醒：不要使用blob链接，code标签突出错误URL -->
+      </ul>
+      <!-- 列表：总结使用直接链接的注意事项 -->
+    </div>
+    <!-- 直接链接Tab内容结束 -->
+
+    <div id="pages" class="tab-content">
+      <!-- GitHub Pages Tab内容，默认隐藏 -->
+      <h2>使用GitHub Pages</h2>
+      <!-- 标题：介绍通过GitHub Pages引用资源的方法 -->
+
+      <p>通过GitHub Pages托管HTML文件或静态资源，获得更简洁的URL和更佳性能。</p>
+      <!-- 说明：描述GitHub Pages的优点，如URL简洁和性能提升 -->
+
+      <ol>
+        <li>进入仓库的Settings > Pages。</li>
+        <!-- 步骤1：导航到GitHub仓库设置页面 -->
+
+        <li>启用GitHub Pages，选择<code>main</code>分支，目录为<code>/ (root)</code>。</li>
+        <!-- 步骤2：配置GitHub Pages，选择分支和根目录 -->
+
+        <li>访问<code>https://username.github.io/repo/</code>查看内容。</li>
+        <!-- 步骤3：提供访问URL，code标签突出 -->
+      </ol>
+      <!-- 有序列表：列出设置GitHub Pages的步骤 -->
+
+      <pre><code>
+&lt;script src="https://username.github.io/repo/scripts/game.js"&gt;&lt;/script&gt;
+      </code></pre>
+      <!-- 示例代码：展示如何引用GitHub Pages上的脚本文件 -->
+    </div>
+    <!-- GitHub Pages Tab内容结束 -->
+
+    <div id="cors" class="tab-content">
+      <!-- CORS注意事项Tab内容，默认隐藏 -->
+      <h2>CORS与限制</h2>
+      <!-- 标题：介绍CORS问题和GitHub资源限制 -->
+
+      <p>从GitHub加载资源时可能遇到跨域资源共享（CORS）问题。</p>
+      <!-- 说明：简述CORS对资源加载的影响 -->
+
+      <ul>
+        <li><code>raw.githubusercontent.com</code>通常对公开仓库允许CORS。</li>
+        <!-- 说明：raw链接通常支持CORS，code标签突出域名 -->
+
+        <li>大文件或频繁请求可能触发GitHub限速，建议使用CDN或GitHub Pages。</li>
+        <!-- 提醒：限速问题及使用CDN或GitHub Pages的建议 -->
+
+        <li>遵守仓库许可证（License），确认资源使用权限。</li>
+        <!-- 强调：使用资源需遵守版权和许可要求 -->
+      </ul>
+      <!-- 列表：总结CORS和资源使用的注意事项 -->
+
+      <pre><code>
+&lt;script&gt;
+fetch('https://raw.githubusercontent.com/username/repo/main/data.json')
+  .then(response => response.json())
+  .then(data => console.log(data))
+  .catch(err => console.error('CORS或限速错误:', err));
+&lt;/script&gt;
+      </code></pre>
+      <!-- 示例代码：展示使用fetch加载JSON并处理CORS或限速错误 -->
+    </div>
+    <!-- CORS Tab内容结束 -->
+  </div>
+  <!-- Tab容器结束 -->
+
+  <div class="tab-container example-section">
+    <!-- 示例区域容器：展示从GitHub加载资源的实际效果 -->
+    <h2>示例：可视化GitHub资源</h2>
+    <!-- 标题：介绍可视化示例部分 -->
+
+    <p>以下HTML示例从公开GitHub仓库加载图片和JSON数据并显示。</p>
+    <!-- 说明：描述示例内容，加载图片和JSON -->
+
+    <img src="https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/sprite0.png" alt="示例精灵图片">
+    <!-- 图片：从three.js仓库加载精灵图片，展示raw链接的应用 -->
+
+    <p>JSON数据展示：</p>
+    <!-- 标签：介绍JSON数据输出区域 -->
+
+    <pre id="json-output">正在加载JSON数据...</pre>
+    <!-- 代码块：占位符，用于动态显示JSON数据 -->
+  </div>
+  <!-- 示例区域结束 -->
+
+  <script>
+    // Tab切换功能
+    function openTab(evt, tabName) {
+      // 定义Tab切换函数，接收事件对象和Tab名称
+      var tabcontent = document.getElementsByClassName("tab-content");
+      // 获取所有Tab内容元素
+      for (var i = 0; i < tabcontent.length; i++) {
+        tabcontent[i].style.display = "none";
+        tabcontent[i].classList.remove("active");
+      }
+      // 循环隐藏所有Tab内容并移除active类
+      var tablinks = document.getElementsByClassName("tab-links")[0].getElementsByTagName("button");
+      // 获取Tab按钮区域内的所有按钮
+      for (var i = 0; i < tablinks.length; i++) {
+        tablinks[i].classList.remove("active");
+      }
+      // 循环移除所有Tab按钮的active类
+      document.getElementById(tabName).style.display = "block";
+      // 显示指定ID的Tab内容
+      document.getElementById(tabName).classList.add("active");
+      // 为指定Tab内容添加active类
+      evt.currentTarget.classList.add("active");
+      // 为点击的Tab按钮添加active类，更新样式
+    }
+
+    // 加载并显示GitHub JSON数据
+    fetch('https://raw.githubusercontent.com/mrdoob/three.js/dev/package.json')
+      // 发送请求，获取three.js仓库的package.json文件
+      .then(response => response.json())
+      // 将响应解析为JSON格式
+      .then(data => {
+        document.getElementById('json-output').textContent = JSON.stringify(data, null, 2);
+      })
+      // 将JSON数据格式化（2空格缩进）并显示在id为json-output的pre元素中
+      .catch(err => {
+        document.getElementById('json-output').textContent = '加载JSON失败: ' + err.message;
+      });
+      // 捕获错误（如网络或CORS问题），显示错误信息
+  </script>
+  <!-- 脚本结束：包含Tab切换和JSON加载逻辑 -->
+</body>
+<!-- 页面主体结束 -->
+</html>
+<!-- HTML文档结束 -->

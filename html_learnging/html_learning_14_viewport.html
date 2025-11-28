@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <!-- 关键1：必须添加这行！让移动端以设备实际宽度渲染，否则会按980px桌面宽度缩放 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>固定布局 vs 响应式布局 教学演示</title>
+    <style>
+        /* 全局基础样式 */
+        body {
+            margin: 0;                                    /* 去掉默认边距 */
+            font-family: "微软雅黑", Arial, sans-serif;   /* 中文字体 */
+            background: #f5f7fa;                          /* 浅灰背景 */
+            color: #333;
+            line-height: 1.6;
+        }
+        h1, h2 { text-align: center; margin: 30px 0; color: #2c3e50; }
+
+        /* ====================== 1. 固定布局（不推荐用于移动端） ====================== */
+        .fixed-box {
+            width: 1200px;                /* 固定死1200像素（常见设计稿宽度） */
+            margin: 0 auto;               /* 水平居中 */
+            background: #fff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        .fixed-box .tip {
+            background: #e74c3c;          /* 红色警示 */
+            color: white;
+            padding: 15px;
+            text-align: center;
+            border-radius: 6px;
+            font-weight: bold;
+        }
+
+        /* ====================== 2. 响应式布局（推荐方式） ====================== */
+        .responsive-box {
+            max-width: 1200px;            /* 桌面端最大不超过1200px（防过宽） */
+            min-width: 320px;             /* 最小支持320px（iPhone SE等老手机） */
+            width: 100%;                  /* 关键：宽度100%，自动填满可用空间 */
+            margin: 0 auto;               /* 水平居中 */
+            padding: 30px;
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            box-sizing: border-box;       /* 重要：让padding不撑破宽度 */
+        }
+        .responsive-box .tip {
+            background: #27ae60;          /* 绿色表示推荐 */
+            color: white;
+            padding: 15px;
+            text-align: center;
+            border-radius: 6px;
+            font-weight: bold;
+        }
+
+        /* 使用 Flex 实现三列自适应卡片 */
+        .grid {
+            display: flex;                /* 开启弹性布局 */
+            flex-wrap: wrap;              /* 允许自动换行 */
+            gap: 20px;                    /* 卡片间距 */
+            margin-top: 25px;
+        }
+        .card {
+            flex: 1;                      /* 平均分配空间 */
+            min-width: 280px;             /* 最小宽度，保证手机上也能看清 */
+            background: #3498db;
+            color: white;
+            padding: 25px;
+            border-radius: 8px;
+            text-align: center;
+            transition: all 0.3s;         /* 添加一点动画更好看 */
+        }
+        .card:hover { transform: translateY(-5px); }
+
+        /* 媒体查询：在小屏幕上做针对性调整（移动端优化） */
+        @media (max-width: 768px) {
+            .responsive-box { padding: 20px; margin: 0 10px; }  /* 手机边距小一点 */
+            .card { flex: 1 1 100%; }                           /* 手机端纵向排列 */
+        }
+
+        /* 图片自适应写法（任何图片都不会撑破容器） */
+        img { max-width: 100%; height: auto; display: block; margin: 10px auto; }
+    </style>
+</head>
+<body>
+
+    <h1>HTML 页面如何适配各种设备屏幕大小</h1>
+
+    <!-- ====================== 固定布局演示 ====================== -->
+    <h2>方案一：固定布局（传统PC设计稿还原）</h2>
+    <div class="fixed-box">
+        <p class="tip">宽度固定1200px → 手机上会出现横向滚动条，用户需要左右滑动才能看全</p>
+        <p>优点：像素级还原设计稿<br>缺点：移动端体验极差（不推荐）</p>
+    </div>
+
+    <!-- ====================== 响应式布局演示 ====================== -->
+    <h2>方案二：响应式布局（现代推荐做法）</h2>
+    <div class="responsive-box">
+        <p class="tip">自动适配任何屏幕宽度，永远美观好用</p>
+        <p>核心技巧：viewport + 百分比宽度 + max-width + Flex/Grid + 媒体查询</p>
+
+        <!-- 三张自适应卡片，直观展示效果 -->
+        <div class="grid">
+            <div class="card">
+                <h3>卡片 1</h3>
+                <p>桌面端三列并排<br>手机端自动变成一列</p>
+            </div>
+            <div class="card">
+                <h3>卡片 2</h3>
+                <p>内容自动伸缩<br>永远不会溢出</p>
+            </div>
+            <div class="card">
+                <h3>卡片 3</h3>
+                <p>最小宽度280px<br>保证可读性</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ====================== 核心代码总结 ====================== -->
+    <h2 style="margin-top:50px;">核心代码一目了然（复制即用）</h2>
+    <div class="responsive-box">
+        <pre style="background:#2c3e50;color:#f1f2f6;padding:20px;border-radius:8px;overflow-x:auto;">
+&lt;!-- 1. 必须加这句！--&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;
+
+&lt;!-- 2. 容器推荐写法 --&gt;
+.container {
+    max-width: 1200px;     /* 桌面最大宽度 */
+    min-width: 320px;      /* 手机最小宽度 */
+    width: 100%;           /* 关键：占满可用宽度 */
+    margin: 0 auto;        /* 居中 */
+    padding: 20px;
+    box-sizing: border-box; /* padding不撑大 */
+}
+
+&lt;!-- 3. 图片永远自适应 --&gt;
+img { max-width: 100%; height: auto; }
+
+&lt;!-- 4. 布局用Flex或Grid（示例用Flex）--&gt;
+.grid { display: flex; flex-wrap: wrap; gap: 20px; }
+.item { flex: 1; min-width: 280px; }
+        </pre>
+    </div>
+
+</body>
+</html>

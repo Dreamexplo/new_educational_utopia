@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>HTML 全屏 API 教学 + Flappy Bird 沉浸式游戏</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+        font-family: "Microsoft YaHei", Arial, sans-serif;
+        background: linear-gradient(135deg, #87CEEB, #98D8E8, #F0F8FF);
+        color: #333;
+        overflow: hidden;
+        height: 100vh;
+        transition: all 1s ease;
+    }
+    /* 全屏时天空更广阔 */
+    body:-webkit-full-screen { background: linear-gradient(135deg, #4A90E2, #7BB3E8, #E8F4FD); }
+    body:fullscreen { background: linear-gradient(135deg, #4A90E2, #7BB3E8, #E8F4FD); }
+
+    #container {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        background: radial-gradient(circle at top, #87CEEB 0%, #98D8E8 70%, #E0F6FF 100%);
+    }
+
+    canvas { 
+        display: block; 
+        background: linear-gradient(to bottom, #87CEEB 0%, #98D8E8 50%, #E0F6FF 100%);
+        border-radius: 10px;
+        max-width: 100%;
+        max-height: 100%;
+    }
+
+    /* 全屏按钮 - 醒目教学演示 */
+    #fullscreenBtn {
+        position: fixed;
+        top: 20px; right: 20px;
+        z-index: 9999;
+        padding: 18px 36px;
+        font-size: 22px;
+        font-weight: bold;
+        background: linear-gradient(45deg, #FF6B6B, #FF8E8E);
+        color: white;
+        border: none;
+        border-radius: 50px;
+        cursor: pointer;
+        box-shadow: 0 12px 35px rgba(255,107,107,0.4);
+        transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        backdrop-filter: blur(15px);
+        text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+    #fullscreenBtn:hover {
+        transform: scale(1.15) rotate(2deg);
+        background: linear-gradient(45deg, #FF4757, #FF6B6B);
+        box-shadow: 0 18px 45px rgba(255,107,107,0.6);
+    }
+    #fullscreenBtn.fullscreen { background: linear-gradient(45deg, #00C851, #00E676); }
+
+    /* 全屏状态动画指示器 */
+    #status {
+        position: fixed;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%) scale(0);
+        font-size: 72px;
+        font-weight: bold;
+        text-shadow: 0 0 40px #fff, 0 0 80px #FFD700;
+        opacity: 0;
+        transition: all 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        pointer-events: none;
+        z-index: 9998;
+        color: #FFD700;
+    }
+    #status.show { 
+        opacity: 1; 
+        transform: translate(-50%, -50%) scale(1); 
+    }
+
+    /* 游戏操作 & 分数 */
+    #info {
+        position: fixed;
+        bottom: 30px; left: 50%;
+        transform: translateX(-50%);
+        background: rgba(255,255,255,0.95);
+        padding: 20px 40px;
+        border-radius: 25px;
+        backdrop-filter: blur(20px);
+        font-size: 18px;
+        z-index: 9997;
+        box-shadow: 0 15px 40px rgba(0,0,0,0.2);
+        text-align: center;
+        min-width: 300px;
+    }
+    #score { font-size: 36px; color: #FF6B6B; font-weight: bold; margin: 10px 0; }
+
+    /* 教学代码展示 */
+    #teaching {
+        position: fixed;
+        top: 80px; right: 20px;
+        background: rgba(255,255,255,0.92);
+        padding: 25px;
+        border-radius: 20px;
+        backdrop-filter: blur(15px);
+        max-width: 400px;
+        box-shadow: 0 20px 50px rgba(0,0,0,0.15);
+        z-index: 9996;
+        font-size: 14px;
+        line-height: 1.6;
+    }
+    .code-snippet {
+        background: #2d3748; 
+        color: #a0aec0; 
+        padding: 15px; 
+        border-radius: 12px; 
+        font-family: Consolas, monospace; 
+        margin: 10px 0; 
+        overflow-x: auto;
+        font-size: 13px;
+    }
+</style>
+</head>
+<body>
+
+<div id="container">
+    <canvas id="gameCanvas"></canvas>
+    
+    <button id="fullscreenBtn">🚀 进入全屏</button>
+    
+    <div id="status">全屏模式启动！</div>
+    
+    <div id="info">
+        <div id="score">分数: 0</div>
+        <strong>🎮 操作：</strong><br>
+        点击 / 空格键 让鸟飞<br>
+        F 键 / 按钮 切换全屏<br>
+        Esc 退出全屏
+    </div>
+
+    <!-- 全屏 API 教学代码 -->
+    <div id="teaching">
+        <h3 style="margin:0 0 15px; color:#FF6B6B; text-align:center;">📚 全屏 API 核心代码</h3>
+        <div class="code-snippet">
+element.requestFullscreen()<br>
+document.exitFullscreen()<br>
+<br>
+document.addEventListener('fullscreenchange', ()=>{<br>
+&nbsp;&nbsp;// 更新按钮状态<br>});</div>
+        <p><strong>兼容所有浏览器：</strong> Webkit/MS 前缀 + 事件监听</p>
+        <p>全屏后 Canvas 自动自适应！</p>
+    </div>
+</div>
+
+<script>
+// ==================== 全屏 API 教学核心（2025 完美兼容版） ====================
+const btn = document.getElementById('fullscreenBtn');
+const status = document.getElementById('status');
+const container = document.getElementById('container');
+
+function toggleFullscreen() {
+    if (!document.fullscreenElement && !document.webkitFullscreenElement && !document.msFullscreenElement) {
+        // 进入全屏（多浏览器支持）
+        if (container.requestFullscreen) container.requestFullscreen();
+        else if (container.webkitRequestFullscreen) container.webkitRequestFullscreen(Element.ALLOW_KEYBOARD_INPUT);
+        else if (container.msRequestFullscreen) container.msRequestFullscreen();
+        btn.textContent = '✨ 退出全屏';
+        btn.classList.add('fullscreen');
+        showStatus('🎮 全屏 Flappy Bird 启动！');
+    } else {
+        // 退出全屏
+        if (document.exitFullscreen) document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        else if (document.msExitFullscreen) document.msExitFullscreen();
+        btn.textContent = '🚀 进入全屏';
+        btn.classList.remove('fullscreen');
+        showStatus('🏠 已退出全屏');
+    }
+}
+
+function showStatus(text) {
+    status.textContent = text;
+    status.classList.add('show');
+    setTimeout(() => status.classList.remove('show'), 2500);
+}
+
+// 实时监听全屏变化
+['fullscreenchange', 'webkitfullscreenchange', 'msfullscreenchange'].forEach(event => {
+    document.addEventListener(event, () => {
+        if (document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement) {
+            btn.textContent = '✨ 退出全屏';
+            btn.classList.add('fullscreen');
+        } else {
+            btn.textContent = '🚀 进入全屏';
+            btn.classList.remove('fullscreen');
+        }
+    });
+});
+
+// 按钮 + F 键控制
+btn.addEventListener('click', toggleFullscreen);
+document.addEventListener('keydown', e => {
+    if (e.key === 'f' || e.key === 'F' || e.key === ' ') {
+        if (e.key === ' ') e.preventDefault(); // 防止空格滚动
+        toggleFullscreen();
+    }
+});
+
+// ==================== Flappy Bird 完整游戏（全屏丝滑） ====================
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const scoreEl = document.getElementById('score');
+
+let gameWidth, gameHeight;
+function resizeCanvas() {
+    gameWidth = window.innerWidth;
+    gameHeight = window.innerHeight;
+    canvas.width = gameWidth;
+    canvas.height = gameHeight;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+// 游戏状态
+let gameRunning = true;
+let score = 0;
+
+// 鸟
+const bird = {
+    x: 100,
+    y: gameHeight / 2,
+    vy: 0,
+    radius: 25,
+    gravity: 0.6,
+    jump: -12,
+    flapAngle: 0
+};
+
+// 管道数组
+let pipes = [];
+let pipeWidth = 80;
+let pipeGap = 250;
+let pipeSpeed = 3;
+
+// 生成管道
+function addPipe() {
+    const topHeight = 100 + Math.random() * (gameHeight - pipeGap - 200);
+    pipes.push({
+        x: gameWidth,
+        top: topHeight,
+        bottom: gameHeight - (topHeight + pipeGap),
+        passed: false
+    });
+}
+
+// 碰撞检测
+function checkCollision() {
+    // 边界
+    if (bird.y + bird.radius > gameHeight || bird.y - bird.radius < 0) return true;
+    
+    // 管道
+    for (let pipe of pipes) {
+        if (bird.x + bird.radius > pipe.x && bird.x - bird.radius < pipe.x + pipeWidth) {
+            if (bird.y - bird.radius < pipe.top || bird.y + bird.radius > gameHeight - pipe.bottom) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+// 绘制鸟（翅膀动画）
+function drawBird() {
+    ctx.save();
+    ctx.translate(bird.x, bird.y);
+    ctx.rotate(bird.flapAngle);
+    
+    // 身体
+    ctx.fillStyle = '#FFD700';
+    ctx.beginPath();
+    ctx.arc(0, 0, bird.radius, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // 眼睛
+    ctx.fillStyle = '#FFF';
+    ctx.beginPath();
+    ctx.arc(12, -8, 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.arc(15, -6, 4, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // 翅膀（动画）
+    ctx.fillStyle = '#FFA500';
+    ctx.beginPath();
+    ctx.moveTo(-15, 5 + Math.sin(bird.flapAngle * 5) * 3);
+    ctx.lineTo(-25, 15);
+    ctx.lineTo(-5, 10);
+    ctx.fill();
+    
+    ctx.restore();
+}
+
+// 绘制管道
+function drawPipes() {
+    ctx.fillStyle = '#228B22';
+    ctx.strokeStyle = '#32CD32';
+    ctx.lineWidth = 8;
+    for (let pipe of pipes) {
+        // 上管道
+        ctx.fillRect(pipe.x, 0, pipeWidth, pipe.top);
+        ctx.strokeRect(pipe.x, 0, pipeWidth, pipe.top);
+        // 下管道
+        ctx.fillRect(pipe.x, gameHeight - pipe.bottom, pipeWidth, pipe.bottom);
+        ctx.strokeRect(pipe.x, gameHeight - pipe.bottom, pipeWidth, pipe.bottom);
+        // 间隙高光
+        ctx.fillStyle = 'rgba(255,255,255,0.3)';
+        ctx.fillRect(pipe.x + 10, pipe.top - 20, pipeWidth - 20, 20);
+    }
+}
+
+// 绘制背景（云 + 全屏粒子）
+function drawBackground() {
+    // 云朵滚动
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    for (let i = 0; i < 10; i++) {
+        const x = (Date.now() * 0.1 + i * 300) % gameWidth;
+        ctx.beginPath();
+        ctx.arc(x, 100 + i * 80, 50, 0, Math.PI * 2);
+        ctx.arc(x + 40, 100 + i * 80, 60, 0, Math.PI * 2);
+        ctx.arc(x + 80, 100 + i * 80, 40, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    
+    // 全屏粒子特效
+    if (document.fullscreenElement) {
+        ctx.fillStyle = 'rgba(255,255,255,0.6)';
+        for (let i = 0; i < 50; i++) {
+            const x = Math.random() * gameWidth;
+            const y = Math.random() * gameHeight;
+            ctx.fillRect(x, y, 3, 3);
+        }
+    }
+}
+
+// 分数
+function drawScore() {
+    ctx.fillStyle = 'rgba(0,0,0,0.7)';
+    ctx.font = `${Math.min(72, gameWidth / 12)}px Arial`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(score, gameWidth / 2, 100);
+    
+    scoreEl.textContent = `最高分: ${Math.max(score, localStorage.getItem('flappyHighScore') || 0)}`;
+}
+
+// 游戏循环
+function gameLoop() {
+    ctx.clearRect(0, 0, gameWidth, gameHeight);
+    
+    if (gameRunning) {
+        // 更新鸟
+        bird.vy += bird.gravity;
+        bird.y += bird.vy;
+        bird.flapAngle = Math.min(Math.PI / 4, bird.vy * 0.1);
+        
+        // 更新管道
+        pipes.forEach(pipe => pipe.x -= pipeSpeed);
+        pipes = pipes.filter(pipe => pipe.x + pipeWidth > 0);
+        
+        if (pipes.length === 0 || pipes[pipes.length - 1].x < gameWidth - 300) {
+            addPipe();
+        }
+        
+        // 得分
+        pipes.forEach(pipe => {
+            if (!pipe.passed && pipe.x + pipeWidth < bird.x) {
+                pipe.passed = true;
+                score++;
+            }
+        });
+        
+        // 碰撞结束
+        if (checkCollision()) {
+            gameRunning = false;
+            localStorage.setItem('flappyHighScore', score);
+            showStatus('💥 游戏结束！按空格重玩');
+        }
+    } else {
+        // 暂停状态：鸟抖动
+        bird.y += Math.sin(Date.now() * 0.01) * 2;
+    }
+    
+    drawBackground();
+    drawPipes();
+    drawBird();
+    drawScore();
+    
+    requestAnimationFrame(gameLoop);
+}
+
+// 跳跃控制（点击 + 空格）
+canvas.addEventListener('click', () => { if (bird.vy > -10) bird.vy = bird.jump; });
+document.addEventListener('keydown', e => {
+    if (e.key === ' ' && !gameRunning) {
+        // 重启游戏
+        bird.y = gameHeight / 2;
+        bird.vy = 0;
+        pipes = [];
+        score = 0;
+        gameRunning = true;
+    } else if (e.key === ' ') {
+        e.preventDefault();
+        if (bird.vy > -10) bird.vy = bird.jump;
+    }
+});
+
+// 启动游戏
+addPipe();
+gameLoop();
+
+</script>
+
+<div style="position:fixed; bottom:10px; right:10px; color:rgba(255,255,255,0.8); font-size:12px; z-index:9995;">
+    Flappy Bird 全屏教学 · 2025 版 · 支持手机触屏
+</div>
+
+</body>
+</html>

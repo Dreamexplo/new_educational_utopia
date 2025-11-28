@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HTML 导航站制作教程</title>
+<style>
+  body { font-family: Arial,sans-serif; margin:0; background:#f3f4f6; color:#111; line-height:1.5;}
+  header { background:#0ea5a9; color:white; padding:16px; text-align:center; font-size:24px;}
+  main { max-width:1000px; margin:20px auto; padding:0 16px; }
+  h2 { margin-top:24px; color:#0ea5a9; }
+  h3 { margin-top:16px; color:#0b7285; }
+  pre { background:#e2e8f0; padding:12px; border-radius:8px; overflow-x:auto; }
+  code { color:#d63384; font-family:monospace; }
+  ul, ol { margin-left:20px; }
+  .example { margin:20px 0; padding:16px; background:white; border-radius:12px; box-shadow:0 4px 12px rgba(0,0,0,0.1);}
+  .example h4 { margin-top:0; color:#0ea5a9; }
+  .card { background:white; margin-bottom:12px; padding:12px; border-radius:12px; box-shadow:0 4px 12px rgba(0,0,0,0.1); }
+  .card h2 { cursor:pointer; display:flex; justify-content:space-between; align-items:center; font-size:18px; margin:0; }
+  .card-body { display:flex; flex-direction:column; margin-top:8px; }
+  .card-body a { display:flex; align-items:center; margin:6px 0; color:#0ea5a9; text-decoration:none; transition:0.2s; }
+  .card-body a:hover { color:#0b7285; }
+  .card-body span.icon { display:inline-block; width:18px; margin-right:8px; text-align:center; }
+  .search-box { margin:12px 0; }
+  .search-box input { width:100%; max-width:400px; padding:8px 12px; border-radius:8px; border:1px solid #ccc; font-size:16px; }
+</style>
+</head>
+<body>
+
+<header>HTML 导航站制作教程</header>
+
+<main>
+
+<h2>1️⃣ 规划你的导航站</h2>
+<p>在写代码前，先确定导航站的结构：</p>
+<table border="1" cellpadding="6" cellspacing="0">
+<tr><th>项目</th><th>说明</th></tr>
+<tr><td>用途</td><td>个人快捷访问、课堂资源、公司内部工具等</td></tr>
+<tr><td>分类</td><td>搜索引擎、社交平台、学习资源、开发工具等</td></tr>
+<tr><td>功能需求</td><td>是否需要搜索过滤？是否折叠分类？是否显示图标？</td></tr>
+<tr><td>链接来源</td><td>可以直接写死 URL，也可以通过 JSON/JS 动态生成</td></tr>
+</table>
+
+<h2>2️⃣ 创建基础 HTML 文件</h2>
+<pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang="zh-CN"&gt;
+&lt;head&gt;
+  &lt;meta charset="UTF-8"&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;
+  &lt;title&gt;我的导航站&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;header&gt;导航站标题&lt;/header&gt;
+  &lt;main&gt;&lt;/main&gt;
+  &lt;footer&gt;版权信息&lt;/footer&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+
+<h2>3️⃣ 添加 URL 和分类</h2>
+<h3>方法 1：静态 HTML</h3>
+<pre><code>&lt;div class="card"&gt;
+  &lt;h2&gt;搜索引擎&lt;/h2&gt;
+  &lt;a href="https://www.google.com" target="_blank"&gt;Google&lt;/a&gt;
+  &lt;a href="https://www.bing.com" target="_blank"&gt;Bing&lt;/a&gt;
+&lt;/div&gt;</code></pre>
+
+<h3>方法 2：动态生成（推荐）</h3>
+<p>使用 JavaScript 数组存储链接，动态生成分类卡片：</p>
+<pre><code>const links = [
+  {category:'搜索引擎', name:'Google', url:'https://google.com'},
+  {category:'搜索引擎', name:'Bing', url:'https://bing.com'},
+  {category:'社交平台', name:'Twitter', url:'https://twitter.com'}
+];
+
+const main = document.querySelector('main');
+const categories = [...new Set(links.map(l=&gt;l.category))];
+
+categories.forEach(cat =&gt; {
+  const card = document.createElement('div'); card.className='card';
+  const h2 = document.createElement('h2'); h2.textContent = cat; card.appendChild(h2);
+  links.filter(l =&gt; l.category===cat).forEach(l =&gt; {
+    const a = document.createElement('a'); a.href = l.url; a.target="_blank"; a.textContent = l.name;
+    card.appendChild(a);
+  });
+  main.appendChild(card);
+});</code></pre>
+
+<h2>4️⃣ 美化导航站（CSS）</h2>
+<pre><code>body { font-family: Arial,sans-serif; background:#f3f4f6; margin:0; }
+header { background:#0ea5a9; color:white; padding:16px; text-align:center; font-size:24px; }
+main { max-width:900px; margin:20px auto; display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:16px; }
+.card { background:white; padding:16px; border-radius:12px; box-shadow:0 4px 12px rgba(0,0,0,0.1); }
+.card a { display:block; margin:8px 0; color:#0ea5a9; text-decoration:none; }
+.card a:hover { color:#0b7285; }</code></pre>
+
+<h2>5️⃣ 交互功能示例</h2>
+<p>下面是一个可交互示例：折叠分类 + 搜索过滤 + 图标显示</p>
+
+<div class="example">
+  <div class="search-box">
+    <input type="text" id="searchInput" placeholder="搜索链接...">
+  </div>
+  <div id="nav-main"></div>
+</div>
+
+<script>
+const linksExample = [
+  {category:'搜索引擎', name:'Google', url:'https://google.com', icon:'🔍'},
+  {category:'搜索引擎', name:'Bing', url:'https://bing.com', icon:'🔎'},
+  {category:'社交平台', name:'Twitter', url:'https://twitter.com', icon:'🐦'},
+  {category:'社交平台', name:'Facebook', url:'https://facebook.com', icon:'📘'},
+  {category:'学习资源', name:'Coursera', url:'https://coursera.org', icon:'🎓'},
+  {category:'学习资源', name:'Khan Academy', url:'https://khanacademy.org', icon:'📚'}
+];
+
+const mainEl = document.getElementById('nav-main');
+const categoriesEx = [...new Set(linksExample.map(l=>l.category))];
+
+categoriesEx.forEach(cat => {
+  const card = document.createElement('div'); card.className='card';
+  const h2 = document.createElement('h2');
+  h2.textContent = cat;
+  const arrow = document.createElement('span'); arrow.textContent='▼';
+  h2.appendChild(arrow);
+  card.appendChild(h2);
+
+  const body = document.createElement('div'); body.className='card-body';
+  linksExample.filter(l=>l.category===cat).forEach(l=>{
+    const a = document.createElement('a'); a.href=l.url; a.target='_blank';
+    a.innerHTML=`<span class="icon">${l.icon}</span> ${l.name}`;
+    body.appendChild(a);
+  });
+  card.appendChild(body);
+  mainEl.appendChild(card);
+
+  h2.addEventListener('click', ()=>{
+    const open = body.style.display==='flex';
+    body.style.display = open ? 'none':'flex';
+    arrow.textContent = open ? '▼':'▲';
+  });
+});
+
+document.getElementById('searchInput').addEventListener('input', ()=>{
+  const val = document.getElementById('searchInput').value.toLowerCase();
+  document.querySelectorAll('.card').forEach(card=>{
+    const body = card.querySelector('.card-body');
+    let anyVisible=false;
+    body.querySelectorAll('a').forEach(a=>{
+      const match = a.textContent.toLowerCase().includes(val);
+      a.style.display = match ? 'flex':'none';
+      if(match) anyVisible=true;
+    });
+    card.style.display = anyVisible ? 'block':'none';
+  });
+});
+</script>
+
+<h2>6️⃣ 集成技巧总结</h2>
+<ul>
+  <li>URL 集中管理：用 JS 数组或 JSON 文件存储链接，动态生成 HTML</li>
+  <li>分类自动生成：根据 category 字段生成卡片</li>
+  <li>可扩展性：支持搜索、折叠、图标显示</li>
+  <li>响应式布局：适配手机和平板</li>
+  <li>安全性：外部链接使用 <code>target="_blank" rel="noopener noreferrer"</code></li>
+  <li>美观性：CSS Grid/Flex 布局，卡片阴影、圆角、hover 效果</li>
+</ul>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>教学课件：HTTP vs HTTPS（可视化互动）</title>
+  <style>
+    :root{--bg:#ffffff;--card:#f7fafc;--accent:#0ea5a9;--muted:#4b5563;--danger:#ef4444}
+    *{box-sizing:border-box}
+    body{font-family:Inter, "Helvetica Neue", Arial; margin:0; background:var(--bg); color:#0f172a}
+    header{padding:20px 24px; border-bottom:1px solid #e6eef8; display:flex; align-items:center; gap:12px}
+    h1{font-size:18px;margin:0}
+    main{padding:18px; max-width:1100px; margin:0 auto}
+    .grid{display:grid; grid-template-columns: 360px 1fr; gap:18px}
+    .card{background:var(--card); border-radius:10px; padding:14px; box-shadow:0 6px 18px rgba(12,18,31,0.06)}
+    .controls{display:flex; gap:8px; align-items:center; margin-bottom:12px}
+    .btn{background:var(--accent); color:#fff; border:none; padding:8px 10px; border-radius:8px; cursor:pointer}
+    .btn.ghost{background:transparent; color:var(--accent); border:1px solid rgba(14,165,169,0.18)}
+    .small{font-size:13px;color:var(--muted)}
+    svg{width:100%; height:280px}
+    pre{background:#0b1220;color:#e6eef8;padding:10px;border-radius:8px;overflow:auto}
+    .row{display:flex; gap:12px}
+    .pill{display:inline-block;padding:6px 8px;border-radius:999px;background:#e6fffb;color:#004b4b;font-weight:600;font-size:13px}
+    .warn{background:#fff7ed;color:#92400e;padding:6px 10px;border-radius:8px}
+    .comparison{display:flex; gap:12px}
+    .column{flex:1}
+    footer{padding:12px 24px;text-align:center;color:var(--muted);font-size:13px}
+    a.link{color:var(--accent); text-decoration:none}
+    /* small responsive */
+    @media (max-width:900px){.grid{grid-template-columns:1fr} svg{height:220px}}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>HTTP vs HTTPS：交互式可视化教学</h1>
+    <div style="margin-left:auto" class="small">简洁 · 可靠 · 演示友好</div>
+  </header>
+
+  <main>
+    <div class="grid">
+      <aside class="card">
+        <h3>本课件包含</h3>
+        <ul class="small">
+          <li>HTTP 与 HTTPS 的直观对比</li>
+          <li>TLS 握手动画（简化）</li>
+          <li>明文 vs 加密的请求/响应示例</li>
+          <li>模拟中间人攻击 & 混合内容示范</li>
+          <li>教师讲稿提要与课堂练习</li>
+        </ul>
+
+        <hr />
+        <div class="controls">
+          <button id="btn-start" class="btn">播放握手动画</button>
+          <button id="btn-step" class="btn ghost">逐步执行</button>
+        </div>
+
+        <h4 class="small">选项</h4>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+          <label><input type="checkbox" id="chk-mitm" /> 模拟中间人攻击（MITM）</label>
+          <label><input type="checkbox" id="chk-show-raw" /> 显示原始报文（可切换明文/密文）</label>
+        </div>
+
+        <hr />
+        <h4 class="small">课堂练习（建议）</h4>
+        <ol class="small">
+          <li>解释为什么 HTTPS 更安全：认证、完整性、加密。</li>
+          <li>让学生观察 TLS 握手中证书的作用。</li>
+          <li>演示 MITM 开关，讨论证书校验的重要性。</li>
+        </ol>
+
+      </aside>
+
+      <section>
+        <div class="card">
+          <h3>直观对比</h3>
+          <div class="comparison small" style="margin-bottom:8px">
+            <div class="column card" style="padding:10px">
+              <h4 style="margin:6px 0">HTTP（明文）</h4>
+              <p class="small">URL: <code>http://example.com</code></p>
+              <p class="small">无加密，容易被窃听与篡改，常见风险：凭证泄露、会话劫持</p>
+            </div>
+            <div class="column card" style="padding:10px">
+              <h4 style="margin:6px 0">HTTPS（加密）</h4>
+              <p class="small">URL: <code>https://example.com</code></p>
+              <p class="small">在 TLS 层加密并进行服务器身份验证；提供机密性、完整性与认证。</p>
+            </div>
+          </div>
+
+          <div style="margin:10px 0" class="small warn">教学提示：在演示时，提醒学生关注证书（颁发者与域名匹配）与浏览器地址栏的锁形图标。</div>
+
+          <h3 style="margin-top:12px">TLS 握手（简化可视化）</h3>
+          <svg id="handshake" viewBox="0 0 800 280" aria-hidden="true"></svg>
+          <div style="display:flex;gap:10px;margin-top:8px;align-items:center">
+            <div class="pill" id="handshake-status">空闲</div>
+            <div class="small" id="handshake-desc">点击“播放握手动画”开始。</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <h3>请求 / 响应 演示</h3>
+          <div style="display:flex;gap:12px">
+            <div style="flex:1">
+              <label class="small">请求 URL</label>
+              <input id="req-url" value="http://example.com/login" style="width:100%;padding:8px;margin:6px 0;border-radius:8px;border:1px solid #e6eef8" />
+
+              <label class="small">请求头（示例）</label>
+              <textarea id="req-raw" rows="6" style="width:100%;padding:8px;margin:6px 0;border-radius:8px;border:1px solid #e6eef8;font-family:monospace">GET /login HTTP/1.1\nHost: example.com\nCookie: session=abcd1234</textarea>
+
+              <div style="display:flex;gap:8px;align-items:center">
+                <button id="btn-send" class="btn">发送（模拟）</button>
+                <label class="small" style="margin-left:6px"><input type="radio" name="mode" value="http" checked /> HTTP</label>
+                <label class="small"><input type="radio" name="mode" value="https" /> HTTPS</label>
+                <span class="small" style="margin-left:auto;color:var(--muted)">切换观察明文/密文</span>
+              </div>
+            </div>
+
+            <div style="width:420px">
+              <label class="small">服务器响应</label>
+              <pre id="resp-raw">(未发送)</pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <h3>混合内容与浏览器行为</h3>
+          <p class="small">当 HTTPS 页面加载 HTTP 资源（例如图片、脚本）时，浏览器可能会阻止或发出警告——这称为<strong>混合内容</strong>，危险且会削弱页面安全性。</p>
+          <div class="small" style="display:flex;gap:8px;align-items:center">
+            <label><input id="chk-mixed" type="checkbox"/> 在 HTTPS 页面中加载 HTTP 图片（模拟）</label>
+            <button id="btn-mixed" class="btn ghost">运行演示</button>
+          </div>
+          <div id="mixed-out" style="margin-top:10px"></div>
+        </div>
+
+      </section>
+    </div>
+
+    <section style="margin-top:18px" class="card">
+      <h3>教学讲稿要点（教师可读）</h3>
+      <ul class="small">
+        <li>HTTP 是无状态的明文传输协议；HTTPS = HTTP + TLS（在传输层加密并验证对端）。</li>
+        <li>TLS 提供认证（证书）、机密性（对称加密）与完整性（MAC/HMAC 或 AEAD）。</li>
+        <li>现代 TLS 流程：ClientHello → ServerHello (+Certificate) → Key Exchange → Finished → 加密数据。</li>
+        <li>证书链验证与域名匹配是防御 MITM 的关键。</li>
+        <li>注意性能：HTTPS 有额外握手开销，但可通过 TLS 1.3、会话恢复、HTTP/2 改善。</li>
+      </ul>
+      <h4 class="small">课堂习题（可分组）</h4>
+      <ol class="small">
+        <li>让学生分别在 HTTP 与 HTTPS 下观察相同请求的差别（明文/密文、是否可被篡改）。</li>
+        <li>演示 MITM 开关，讨论证书钉扎与 HSTS 的作用。</li>
+        <li>讨论 TLS 1.2 vs TLS 1.3 的改进（握手轮数、加密套件）。</li>
+      </ol>
+    </section>
+
+  </main>
+
+  <footer>生成：AI 课件 · 适合课堂演示与自学。可另存为 HTML 文件直接使用。</footer>
+
+<script>
+// --- 简化握手动画（无外部依赖） ---
+(function(){
+  const svg = document.getElementById('handshake');
+  const ns = 'http://www.w3.org/2000/svg';
+
+  function createNode(x,y,label,cls){
+    const g = document.createElementNS(ns,'g');
+    const rect = document.createElementNS(ns,'rect');
+    rect.setAttribute('x',x-80); rect.setAttribute('y',y-28); rect.setAttribute('width',160); rect.setAttribute('height',56);
+    rect.setAttribute('rx',10); rect.setAttribute('fill', cls==='client' ? '#eefbf7' : cls==='server' ? '#eef2ff' : '#fff7ed');
+    rect.setAttribute('stroke','#e6eef8');
+    const text = document.createElementNS(ns,'text');
+    text.setAttribute('x',x); text.setAttribute('y',y+6);
+    text.setAttribute('text-anchor','middle'); text.setAttribute('font-size','14'); text.setAttribute('fill','#0f172a');
+    text.textContent = label;
+    g.appendChild(rect); g.appendChild(text);
+    svg.appendChild(g);
+    return g;
+  }
+
+  // positions
+  const client = createNode(140,60,'客户端 (Client)','client');
+  const server = createNode(660,60,'服务器 (Server)','server');
+  const internet = createNode(400,180,'网络 / 中间人','net');
+
+  // arrows group
+  const arrowsG = document.createElementNS(ns,'g'); svg.appendChild(arrowsG);
+
+  function makeArrow(x1,y1,x2,y2,label){
+    const g = document.createElementNS(ns,'g');
+    const line = document.createElementNS(ns,'line');
+    line.setAttribute('x1',x1); line.setAttribute('y1',y1); line.setAttribute('x2',x2); line.setAttribute('y2',y2);
+    line.setAttribute('stroke','#94a3b8'); line.setAttribute('stroke-width',2);
+    line.setAttribute('marker-end','url(#arrowhead)');
+    const text = document.createElementNS(ns,'text');
+    text.setAttribute('x',(x1+x2)/2); text.setAttribute('y',(y1+y2)/2 - 8); text.setAttribute('text-anchor','middle'); text.setAttribute('font-size','12'); text.setAttribute('fill','#374151');
+    text.textContent = label;
+    g.appendChild(line); g.appendChild(text);
+    arrowsG.appendChild(g);
+    return g;
+  }
+
+  // defs
+  const defs = document.createElementNS(ns,'defs');
+  const marker = document.createElementNS(ns,'marker'); marker.setAttribute('id','arrowhead'); marker.setAttribute('markerWidth','6'); marker.setAttribute('markerHeight','6'); marker.setAttribute('refX','6'); marker.setAttribute('refY','3'); marker.setAttribute('orient','auto');
+  const path = document.createElementNS(ns,'path'); path.setAttribute('d','M0,0 L6,3 L0,6 Z'); path.setAttribute('fill','#94a3b8'); marker.appendChild(path); defs.appendChild(marker); svg.appendChild(defs);
+
+  // handshake steps data (simplified)
+  const steps = [
+    {actor:'Client → Server', label:'ClientHello (支持加密套件)'} ,
+    {actor:'Server → Client', label:'ServerHello + Certificate'} ,
+    {actor:'Client → Server', label:'Client Key Exchange (加密预主密钥)'} ,
+    {actor:'双方', label:'生成对称密钥，Finished，开始加密通信'}
+  ];
+
+  let current = 0; let interval = null;
+  const status = document.getElementById('handshake-status');
+  const desc = document.getElementById('handshake-desc');
+
+  function resetArrows(){ arrowsG.innerHTML = ''; }
+
+  function renderStep(i, mitm=false){ resetArrows();
+    const pad = 40; const y = 120;
+    if(i>=0){
+      // draw arrows up to i
+      for(let s=0;s<=i;s++){
+        const st = steps[s];
+        if(s===0){ makeArrow(220,60,580,60,st.label); }
+        if(s===1){ makeArrow(580,60,220,60,st.label); }
+        if(s===2){ makeArrow(220,60,580,60,st.label); }
+        if(s===3){ makeArrow(220,160,580,160,st.label); }
+      }
+    }
+    // MITM visualization: if mitm is true and step>0, show interception
+    if(mitm && i>=1){
+      // draw a red interception line from client to internet and internet to server
+      const inter1 = makeArrow(220,60,400,180,'拦截'); inter1.querySelector('line').setAttribute('stroke','#ef4444');
+      const inter2 = makeArrow(400,180,580,60,'伪造证书'); inter2.querySelector('line').setAttribute('stroke','#ef4444');
+      desc.textContent = '注意：中间人可拦截并伪造证书，若客户端未正确验证证书，可能被攻击。';
+      status.textContent = '存在 MITM 风险'; status.style.background = '#fee2e2'; status.style.color='#9b1c1c';
+    } else {
+      desc.textContent = steps[Math.min(i,steps.length-1)] ? steps[Math.min(i,steps.length-1)].label : '点击“播放握手动画”开始。';
+      status.textContent = i<steps.length ? `第 ${Math.min(i+1,steps.length)} 步` : '握手完成'; status.style.background='#e6fffb'; status.style.color='#004b4b';
+    }
+  }
+
+  document.getElementById('btn-start').addEventListener('click', ()=>{
+    const mitm = document.getElementById('chk-mitm').checked;
+    clearInterval(interval); current = -1; renderStep(current, mitm);
+    interval = setInterval(()=>{ current++; renderStep(current, mitm); if(current>=steps.length){ clearInterval(interval); } }, 1200);
+  });
+  document.getElementById('btn-step').addEventListener('click', ()=>{
+    const mitm = document.getElementById('chk-mitm').checked;
+    current = Math.min(current+1, steps.length);
+    renderStep(current, mitm);
+  });
+})();
+
+// --- 请求/响应 演示 ---
+(function(){
+  const resp = document.getElementById('resp-raw');
+  const sendBtn = document.getElementById('btn-send');
+  sendBtn.addEventListener('click', ()=>{
+    const url = document.getElementById('req-url').value.trim();
+    const raw = document.getElementById('req-raw').value;
+    const mode = document.querySelector('input[name="mode"]:checked').value;
+    const showRaw = document.getElementById('chk-show-raw') ? document.getElementById('chk-show-raw').checked : false;
+
+    // build simulated response
+    const body = JSON.stringify({ok:true, note: mode==='https' ? '数据通过 TLS 加密传输' : '明文传输，易被窃听'});
+    const headers = `HTTP/1.1 200 OK\nContent-Type: application/json\nContent-Length: ${body.length}`;
+
+    if(mode==='http'){
+      resp.textContent = headers + '\n\n' + (showRaw ? body : body);
+    } else {
+      // HTTPS: show encrypted placeholder unless showRaw
+      if(showRaw){ resp.textContent = headers + '\n\n' + body + '\n\n(注意：真实传输为密文，客户端/服务器端解密后才看到此内容)'; }
+      else { resp.textContent = 'TLS 密文：(已加密) — 浏览器与服务器间通过对称密钥传输，无法直接读取。'; }
+    }
+  });
+})();
+
+// --- 混合内容 演示 ---
+(function(){
+  const out = document.getElementById('mixed-out');
+  document.getElementById('btn-mixed').addEventListener('click', ()=>{
+    const chk = document.getElementById('chk-mixed');
+    out.innerHTML = '';
+    if(!chk.checked){ out.innerHTML = '<div class="small">请勾选“在 HTTPS 页面中加载 HTTP 图片”后再运行演示。</div>'; return; }
+    // simulate browser blocking mixed content
+    const p = document.createElement('div'); p.className = 'small'; p.innerHTML = '模拟：在 <code>https://secure.example</code> 页面尝试加载 <code>http://insecure.example/image.jpg</code>。浏览器通常会阻止或给出警告。';
+    const img = document.createElement('div'); img.style.width='240px'; img.style.height='140px'; img.style.border='1px dashed #f97316'; img.style.display='flex'; img.style.alignItems='center'; img.style.justifyContent='center'; img.style.marginTop='8px'; img.textContent='HTTP 资源（被阻止）';
+    out.appendChild(p); out.appendChild(img);
+  });
+})();
+
+</script>
+</body>
+</html>

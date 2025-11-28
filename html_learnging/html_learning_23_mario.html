@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTML5 模拟超级马里奥（纯 Canvas + JS 实现）</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(to bottom, #87CEEB, #98FB98);
+            font-family: "Microsoft YaHei", Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow: hidden;
+        }
+        h1 {
+            color: #FF0000;
+            text-shadow: 3px 3px 0px #000;
+            margin-bottom: 10px;
+        }
+        #gameCanvas {
+            border: 4px solid #8B4513;
+            background: #87CEEB;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            cursor: pointer;
+        }
+        .controls {
+            margin-top: 20px;
+            color: #333;
+            text-align: center;
+        }
+        .tip {
+            background: rgba(255,255,255,0.8);
+            padding: 15px;
+            border-radius: 10px;
+            max-width: 800px;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <h1>🕹️ 超级马里奥 HTML5 版（按 ←→ 移动，↑ 或空格跳跃）</h1>
+    <canvas id="gameCanvas" width="800" height="400"></canvas>
+    <div class="controls">
+        <div class="tip">
+            <strong>🎮 操作说明：</strong><br>
+            ← / A：左移　|　→ / D：右移　|　↑ / 空格 / W：跳跃<br>
+            <strong>核心技术：</strong> Canvas 2D + 键盘事件 + 碰撞检测 + 重力物理 + 精灵动画<br>
+            <strong>功能：</strong> 跑酷跳跃、平台碰撞、敌人 Goomba、砖块、金币、死亡重生、关卡通关
+        </div>
+    </div>
+
+    <script>
+        // 获取 Canvas 和上下文
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // 游戏状态
+        const GAME = {
+            gravity: 0.8,           // 重力加速度
+            friction: 0.8,          // 摩擦力
+            keys: {},               // 按键状态
+            score: 0,               // 分数
+            lives: 3,               // 生命值
+            gameOver: false,        // 游戏结束
+            win: false              // 通关
+        };
+
+        // 马里奥精灵类（玩家）
+        class Mario {
+            constructor() {
+                this.x = 50;            // X 位置
+                this.y = 300;           // Y 位置
+                this.width = 32;        // 宽度
+                this.height = 32;       // 高度
+                this.vx = 0;            // X 速度
+                this.vy = 0;            // Y 速度
+                this.jumping = false;   // 是否跳跃中
+                this.facing = 1;        // 朝向 (1右 -1左)
+                this.frame = 0;         // 动画帧
+                this.speed = 5;         // 移动速度
+            }
+
+            // 更新马里奥状态
+            update() {
+                // 键盘输入处理
+                if (GAME.keys['ArrowLeft'] || GAME.keys['a'] || GAME.keys['A']) {
+                    this.vx = -this.speed;
+                    this.facing = -1;
+                } else if (GAME.keys['ArrowRight'] || GAME.keys['d'] || GAME.keys['D']) {
+                    this.vx = this.speed;
+                    this.facing = 1;
+                } else {
+                    this.vx *= GAME.friction;  // 摩擦减速
+                }
+
+                // 跳跃
+                if ((GAME.keys['ArrowUp'] || GAME.keys[' '] || GAME.keys['w'] || GAME.keys['W']) && !this.jumping) {
+                    this.vy = -15;
+                    this.jumping = true;
+                }
+
+                // 应用重力
+                this.vy += GAME.gravity;
+
+                // 更新位置
+                this.x += this.vx;
+                this.y += this.vy;
+
+                // 动画帧更新
+                if (Math.abs(this.vx) > 0.1) this.frame += 0.2;
+
+                // 边界检查（左侧）
+                if (this.x < 0) this.x = 0;
+
+                // 防止掉出底部
+                if (this.y > canvas.height - this.height) {
+                    this.y = canvas.height - this.height;
+                    this.jumping = false;
+                    this.vy = 0;
+                }
+            }
+
+            // 绘制马里奥（简单像素风格）
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                if (this.facing === -1) ctx.scale(-1, 1);  // 翻转朝向
+
+                // 帽子（红色）
+                ctx.fillStyle = '#FF0000';
+                ctx.fillRect(4, 0, 24, 8);
+
+                // 头（皮肤色）
+                ctx.fillStyle = '#FDBCB4';
+                ctx.fillRect(8, 8, 16, 12);
+
+                // 眼睛
+                ctx.fillStyle = '#000';
+                ctx.fillRect(12, 12, 2, 2);
+                ctx.fillRect(18, 12, 2, 2);
+
+                // 胡子 + 鼻子
+                ctx.fillRect(10, 18, 12, 2);
+
+                // 上身（蓝色）
+                ctx.fillStyle = '#0000FF';
+                ctx.fillRect(4, 20, 24, 12);
+
+                // 手
+                ctx.fillStyle = '#FDBCB4';
+                ctx.fillRect(0, 22, 4, 6);
+                ctx.fillRect(28, 22, 4, 6);
+
+                // 裤子（棕色）
+                ctx.fillStyle = '#8B4513';
+                ctx.fillRect(8, 32, 16, 8);
+
+                // 鞋子
+                ctx.fillStyle = '#FF0000';
+                ctx.fillRect(6, 36, 6, 4);
+                ctx.fillRect(20, 36, 6, 4);
+
+                ctx.restore();
+            }
+        }
+
+        // 平台类
+        class Platform {
+            constructor(x, y, width, height, type = 'normal') {
+                this.x = x;
+                this.y = y;
+                this.width = width;
+                this.height = height;
+                this.type = type;  // normal, brick, pipe
+            }
+
+            draw() {
+                if (this.type === 'brick') {
+                    // 砖块
+                    ctx.fillStyle = '#CD853F';
+                    ctx.fillRect(this.x, this.y, this.width, this.height);
+                    ctx.strokeStyle = '#8B4513';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(this.x, this.y, this.width, this.height);
+                    // 砖纹
+                    ctx.strokeStyle = '#654321';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(this.x + 5, this.y + 8);
+                    ctx.lineTo(this.x + this.width - 5, this.y + 8);
+                    ctx.stroke();
+                } else if (this.type === 'pipe') {
+                    // 水管
+                    ctx.fillStyle = '#008000';
+                    ctx.fillRect(this.x, this.y, this.width, this.height);
+                    ctx.strokeStyle = '#006400';
+                    ctx.lineWidth = 3;
+                    ctx.strokeRect(this.x, this.y, this.width, this.height);
+                } else {
+                    // 普通地面
+                    ctx.fillStyle = '#8B7355';
+                    ctx.fillRect(this.x, this.y, this.width, this.height);
+                    ctx.fillStyle = '#654321';
+                    ctx.fillRect(this.x, this.y + this.height - 4, this.width, 4);
+                }
+            }
+        }
+
+        // 敌人 Goomba 类
+        class Goomba {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.width = 24;
+                this.height = 24;
+                this.vx = -1;  // 向左移动
+                this.vy = 0;
+                this.frame = 0;
+            }
+
+            update() {
+                this.vy += GAME.gravity * 0.5;
+                this.x += this.vx;
+                this.y += this.vy;
+                this.frame += 0.1;
+            }
+
+            draw() {
+                // 身体（棕色）
+                ctx.fillStyle = '#8B4513';
+                ctx.fillRect(this.x, this.y + 4, this.width, this.height - 4);
+
+                // 眼睛
+                ctx.fillStyle = '#FFF';
+                ctx.fillRect(this.x + 4, this.y + 8, 6, 6);
+                ctx.fillRect(this.x + 14, this.y + 8, 6, 6);
+                ctx.fillStyle = '#000';
+                ctx.fillRect(this.x + 6, this.y + 10, 2, 2);
+                ctx.fillRect(this.x + 16, this.y + 10, 2, 2);
+
+                // 脚（动画）
+                ctx.fillStyle = '#654321';
+                const footOffset = Math.sin(this.frame * 10) * 2;
+                ctx.fillRect(this.x + 4, this.y + this.height - 8 + footOffset, 6, 6);
+                ctx.fillRect(this.x + 14, this.y + this.height - 8 - footOffset, 6, 6);
+            }
+        }
+
+        // 金币类
+        class Coin {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.width = 20;
+                this.height = 20;
+                this.collected = false;
+                this.frame = 0;
+            }
+
+            update() {
+                this.frame += 0.2;
+            }
+
+            draw() {
+                if (this.collected) return;
+                ctx.save();
+                ctx.translate(this.x + this.width/2, this.y + this.height/2);
+                ctx.rotate(Math.sin(this.frame) * 0.1);  // 旋转动画
+                ctx.fillStyle = '#FFD700';
+                ctx.fillRect(-this.width/2, -this.height/2, this.width, this.height);
+                ctx.fillStyle = '#FFA500';
+                ctx.fillRect(-this.width/2 + 4, -this.height/2 + 4, this.width - 8, this.height - 8);
+                ctx.restore();
+            }
+        }
+
+        // 游戏对象数组
+        const platforms = [
+            new Platform(0, 360, 2000, 40, 'normal'),     // 地面
+            new Platform(200, 300, 100, 20, 'brick'),     // 砖块平台
+            new Platform(400, 250, 100, 20, 'brick'),
+            new Platform(600, 200, 150, 20, 'normal'),
+            new Platform(900, 300, 80, 20, 'pipe'),
+            new Platform(1200, 250, 100, 20, 'brick'),
+            new Platform(1500, 150, 200, 20, 'normal')    // 终点平台
+        ];
+
+        const goombas = [
+            new Goomba(300, 330),
+            new Goomba(500, 220),
+            new Goomba(1100, 270),
+            new Goomba(1400, 120)
+        ];
+
+        const coins = [
+            new Coin(220, 270),
+            new Coin(420, 220),
+            new Coin(650, 170),
+            new Coin(1220, 220),
+            new Coin(1550, 120)
+        ];
+
+        // 创建马里奥实例
+        const mario = new Mario();
+
+        // 碰撞检测函数
+        function checkCollision(rect1, rect2) {
+            return rect1.x < rect2.x + rect2.width &&
+                   rect1.x + rect1.width > rect2.x &&
+                   rect1.y < rect2.y + rect2.height &&
+                   rect1.y + rect1.height > rect2.y;
+        }
+
+        // 更新游戏逻辑
+        function update() {
+            if (GAME.gameOver || GAME.win) return;
+
+            mario.update();
+
+            // 平台碰撞
+            platforms.forEach(platform => {
+                const marioRect = {x: mario.x, y: mario.y, width: mario.width, height: mario.height};
+                const platRect = {x: platform.x, y: platform.y, width: platform.width, height: platform.height};
+
+                if (checkCollision(marioRect, platRect)) {
+                    // 从下方碰撞（跳跃限制）
+                    if (mario.vy > 0 && mario.y < platform.y) {
+                        mario.y = platform.y - mario.height;
+                        mario.vy = 0;
+                        mario.jumping = false;
+                    }
+                }
+            });
+
+            // 敌人碰撞
+            goombas.forEach((goomba, index) => {
+                goomba.update();
+
+                // 边界反弹
+                if (goomba.x < 0 || goomba.x > 2000 - goomba.width) goomba.vx *= -1;
+
+                const marioRect = {x: mario.x, y: mario.y, width: mario.width, height: mario.height};
+                const goombaRect = {x: goomba.x, y: goomba.y, width: goomba.width, height: goomba.height};
+
+                if (checkCollision(marioRect, goombaRect)) {
+                    // 从上方踩死敌人
+                    if (mario.vy > 0 && mario.y < goomba.y) {
+                        goombas.splice(index, 1);
+                        mario.vy = -10;  // 反弹
+                        GAME.score += 100;
+                    } else {
+                        // 侧面碰撞死亡
+                        GAME.lives--;
+                        if (GAME.lives <= 0) {
+                            GAME.gameOver = true;
+                        } else {
+                            mario.x = 50;
+                            mario.y = 300;
+                        }
+                    }
+                }
+            });
+
+            // 金币收集
+            coins.forEach(coin => {
+                coin.update();
+                const marioRect = {x: mario.x, y: mario.y, width: mario.width, height: mario.height};
+                const coinRect = {x: coin.x, y: coin.y, width: coin.width, height: coin.height};
+                if (!coin.collected && checkCollision(marioRect, coinRect)) {
+                    coin.collected = true;
+                    GAME.score += 200;
+                }
+            });
+
+            // 通关检查
+            if (mario.x > 1900) {
+                GAME.win = true;
+            }
+
+            // 死亡检查（掉落）
+            if (mario.y > canvas.height) {
+                GAME.lives--;
+                if (GAME.lives <= 0) {
+                    GAME.gameOver = true;
+                } else {
+                    mario.x = 50;
+                    mario.y = 300;
+                }
+            }
+        }
+
+        // 渲染函数
+        function render() {
+            // 清屏
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 绘制云朵背景（简单）
+            ctx.fillStyle = 'rgba(255,255,255,0.8)';
+            ctx.beginPath();
+            ctx.arc(100, 80, 30, 0, Math.PI * 2);
+            ctx.arc(130, 80, 40, 0, Math.PI * 2);
+            ctx.arc(160, 80, 30, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(500, 60, 25, 0, Math.PI * 2);
+            ctx.arc(525, 60, 35, 0, Math.PI * 2);
+            ctx.arc(550, 60, 25, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 绘制平台
+            platforms.forEach(platform => platform.draw());
+
+            // 绘制敌人
+            goombas.forEach(goomba => goomba.draw());
+
+            // 绘制金币
+            coins.forEach(coin => coin.draw());
+
+            // 绘制马里奥
+            mario.draw();
+
+            // 分数和生命显示
+            ctx.fillStyle = '#FFF';
+            ctx.font = 'bold 24px Arial';
+            ctx.fillText(`分数: ${GAME.score}`, 20, 30);
+            ctx.fillText(`生命: ${GAME.lives}`, 20, 60);
+
+            // 游戏结束/通关提示
+            if (GAME.gameOver) {
+                ctx.fillStyle = 'rgba(0,0,0,0.7)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#FFF';
+                ctx.font = 'bold 48px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('游戏结束！', canvas.width/2, canvas.height/2);
+                ctx.font = 'bold 24px Arial';
+                ctx.fillText('刷新页面重玩', canvas.width/2, canvas.height/2 + 50);
+            } else if (GAME.win) {
+                ctx.fillStyle = 'rgba(0,0,0,0.7)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#FFD700';
+                ctx.font = 'bold 48px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('通关成功！', canvas.width/2, canvas.height/2);
+                ctx.font = 'bold 24px Arial';
+                ctx.fillText(`最终分数: ${GAME.score}`, canvas.width/2, canvas.height/2 + 50);
+            }
+        }
+
+        // 游戏主循环
+        function gameLoop() {
+            update();
+            render();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // 键盘事件监听
+        document.addEventListener('keydown', (e) => {
+            GAME.keys[e.key] = true;
+            e.preventDefault();
+        });
+        document.addEventListener('keyup', (e) => {
+            GAME.keys[e.key] = false;
+            e.preventDefault();
+        });
+
+        // 触摸/点击支持（移动端）
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            const x = e.touches[0].clientX - rect.left;
+            if (x < canvas.width / 2) {
+                GAME.keys['ArrowLeft'] = true;
+            } else {
+                GAME.keys['ArrowRight'] = true;
+                GAME.keys[' '] = true;  // 跳跃
+            }
+        });
+        canvas.addEventListener('touchend', () => {
+            GAME.keys['ArrowLeft'] = false;
+            GAME.keys['ArrowRight'] = false;
+            GAME.keys[' '] = false;
+        });
+
+        // 开始游戏
+        gameLoop();
+    </script>
+</body>
+</html>

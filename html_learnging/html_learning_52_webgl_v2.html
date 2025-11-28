@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>WebGL 可交互教学示例</title>
+<style>
+body {
+  background:#0f172a; color:#e2e8f0;
+  font-family:Inter,system-ui,Arial;
+  margin:0; padding:20px;
+}
+h1 { text-align:center; }
+#container {
+  display:flex; gap:20px;
+}
+#glcanvas {
+  background:#1e293b;
+  border-radius:8px;
+}
+.panel {
+  width:300px;
+  padding:16px;
+  background:#1e293b;
+  border-radius:12px;
+}
+input[type=range] { width:100%; }
+textarea {
+  width:100%; height:140px;
+  background:#0f172a; color:#cbd5e1;
+  border:1px solid #334155;
+  border-radius:8px;
+  padding:8px; font-family:monospace;
+}
+button {
+  padding:8px 12px;
+  background:#06b6d4; border:none;
+  border-radius:6px; color:#022c22;
+  cursor:pointer; margin-top:8px;
+}
+</style>
+</head>
+<body>
+
+<h1>WebGL 入门教程 · 可交互版</h1>
+
+<div id="container">
+  <canvas id="glcanvas" width="500" height="400"></canvas>
+
+  <div class="panel">
+    <h3>颜色控制</h3>
+    <label>红色: <span id="rVal">0.2</span></label>
+    <input type="range" id="r" min="0" max="1" step="0.01" value="0.2">
+    <label>绿色: <span id="gVal">0.6</span></label>
+    <input type="range" id="g" min="0" max="1" step="0.01" value="0.6">
+    <label>蓝色: <span id="bVal">1.0</span></label>
+    <input type="range" id="b" min="0" max="1" step="0.01" value="1">
+    <button id="randomColor">随机颜色</button>
+
+    <h3>片段着色器编辑</h3>
+    <textarea id="fsEditor">// 可编辑片段着色器
+precision mediump float;
+uniform float u_time;
+uniform vec3 u_color;
+void main(){
+  float t = abs(sin(u_time));
+  gl_FragColor = vec4(u_color * t, 1.0);
+}
+</textarea>
+    <button id="applyShader">应用着色器</button>
+  </div>
+</div>
+
+<script>
+// ---- WebGL 初始化 ----
+const canvas = document.getElementById("glcanvas");
+const gl = canvas.getContext("webgl");
+if (!gl) alert("你的浏览器不支持 WebGL！");
+
+let vsSource = `
+attribute vec2 a_position;
+void main(){
+  gl_Position = vec4(a_position, 0.0, 1.0);
+}
+`;
+
+let fsSource = document.getElementById("fsEditor").value;
+
+function compile(type, source){
+  const shader = gl.createShader(type);
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)){
+    alert("着色器错误:\n" + gl.getShaderInfoLog(shader));
+  }
+  return shader;
+}
+
+let program;
+function initProgram(){
+  const vs = compile(gl.VERTEX_SHADER, vsSource);
+  const fs = compile(gl.FRAGMENT_SHADER, fsSource);
+
+  program = gl.createProgram();
+  gl.attachShader(program, vs);
+  gl.attachShader(program, fs);
+  gl.linkProgram(program);
+
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)){
+    alert("程序链接失败: " + gl.getProgramInfoLog(program));
+  }
+
+  gl.useProgram(program);
+}
+
+initProgram();
+
+// 传递三角形
+const vertices = new Float32Array([
+   0, 0.8,
+  -0.8, -0.8,
+   0.8, -0.8
+]);
+
+const buffer = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+
+const aPos = gl.getAttribLocation(program, "a_position");
+gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+gl.enableVertexAttribArray(aPos);
+
+// uniform
+let tUni = gl.getUniformLocation(program, "u_time");
+let colorUni = gl.getUniformLocation(program, "u_color");
+
+// ---- 控件逻辑 ----
+const r = document.getElementById("r");
+const g = document.getElementById("g");
+const b = document.getElementById("b");
+
+function updateLabels(){
+  rVal.textContent = r.value;
+  gVal.textContent = g.value;
+  bVal.textContent = b.value;
+}
+document.querySelectorAll("input[type=range]").forEach(inp=>{
+  inp.addEventListener("input", updateLabels);
+});
+updateLabels();
+
+document.getElementById("randomColor").onclick = ()=>{
+  r.value = Math.random();
+  g.value = Math.random();
+  b.value = Math.random();
+  updateLabels();
+};
+
+document.getElementById("applyShader").onclick = ()=>{
+  fsSource = document.getElementById("fsEditor").value;
+  initProgram();
+  tUni = gl.getUniformLocation(program, "u_time");
+  colorUni = gl.getUniformLocation(program, "u_color");
+};
+
+// ---- 渲染循环 ----
+function render(t){
+  gl.clearColor(0.1,0.1,0.15,1);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+
+  gl.uniform1f(tUni, t*0.001);
+  gl.uniform3f(colorUni, r.value, g.value, b.value);
+
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+  requestAnimationFrame(render);
+}
+render(0);
+</script>
+
+</body>
+</html>

@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>随机关卡生成教程 — Mario & Spelunky 示例</title>
+<style>
+  :root{
+    --bg:#0b1220; --card:#0e1724; --accent:#06b6d4; --muted:#94a3b8; --glass: rgba(255,255,255,0.03);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,Segoe UI,Arial;background:linear-gradient(180deg,#071028 0%, #051021 100%);color:#e6eef8}
+  header{padding:16px 20px; display:flex;align-items:center;gap:12px;border-bottom:1px solid rgba(255,255,255,0.02)}
+  h1{margin:0;font-size:18px}
+  .container{display:grid;grid-template-columns:360px 1fr;gap:18px;padding:18px;max-width:1200px;margin:0 auto}
+  .card{background:var(--card);border-radius:12px;padding:14px;box-shadow:0 6px 20px rgba(2,6,23,0.6)}
+  .small{font-size:13px;color:var(--muted)}
+  label{display:flex;justify-content:space-between;align-items:center;margin:8px 0}
+  input[type=range]{width:100%}
+  .tabs{display:flex;gap:8px;margin-bottom:10px}
+  .tabs button{background:transparent;border:1px solid rgba(255,255,255,0.03);padding:8px 10px;border-radius:8px;color:inherit;cursor:pointer}
+  .tabs button.active{background:linear-gradient(90deg, rgba(6,182,212,0.08), rgba(99,102,241,0.03));border-color:var(--accent)}
+  .canvas-wrap{display:flex;gap:12px;align-items:flex-start}
+  canvas{background:linear-gradient(180deg,#071226,#051021);border-radius:8px;box-shadow:0 6px 18px rgba(2,6,23,0.6)}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  button.primary{background:var(--accent);color:#022;border:none;padding:8px 10px;border-radius:8px;cursor:pointer}
+  .muted{color:var(--muted)}
+  footer{padding:12px;text-align:center;color:var(--muted);font-size:13px}
+  .row{display:flex;gap:8px;align-items:center}
+  pre{background:#071226;padding:8px;border-radius:8px;overflow:auto;color:var(--muted);font-size:13px}
+  @media (max-width:980px){.container{grid-template-columns:1fr} canvas{width:100%}}
+</style>
+</head>
+<body>
+<header>
+  <h1>随机关卡生成教程 — Mario & Spelunky 实战</h1>
+  <div style="margin-left:auto" class="small">交互示例 · 可导出 · 可教可演示</div>
+</header>
+
+<div class="container">
+  <aside class="card">
+    <h3>教程大纲</h3>
+    <ol class="small">
+      <li>伪随机与种子（可复现）</li>
+      <li>Mario 风格平台生成：段 + 空隙 + 管道 + 敌人</li>
+      <li>Spelunky 风格洞穴生成：Drunkard's Walk & Cellular Automata</li>
+      <li>参数调整、实时预览、导出关卡</li>
+    </ol>
+
+    <h3 style="margin-top:12px">核心概念速览</h3>
+    <ul class="small">
+      <li><strong>伪随机（PRNG）：</strong>用种子控制随机，保证可复现。</li>
+      <li><strong>模块化：</strong>用小算法块（platform, gap, pipe）组合成关卡。</li>
+      <li><strong>平滑与修剪：</strong>避免不合理的孤立结构。</li>
+      <li><strong>迭代优化：</strong>洞穴用细胞自动机迭代改善连通性。</li>
+      <li><strong>数据导出：</strong>JSON 描述关卡，便于后续加载或导入游戏引擎。</li>
+    </ul>
+
+    <h3 style="margin-top:12px">操作提示</h3>
+    <div class="small">
+      <ul>
+        <li>切换标签选择想看或调试的生成器。</li>
+        <li>修改种子来复现/探索不同关卡。</li>
+        <li>Mario 面板支持简单“按键”测试（← → 空格跳跃）。</li>
+      </ul>
+    </div>
+  </aside>
+
+  <main>
+    <div class="card">
+      <div class="tabs">
+        <button id="tab-mario" class="active">Mario-style 平台</button>
+        <button id="tab-spel" >Spelunky-style 洞穴</button>
+      </div>
+
+      <!-- MARIO -->
+      <section id="panel-mario">
+        <div style="display:flex;gap:12px;align-items:flex-start">
+          <div style="width:540px">
+            <canvas id="marioCanvas" width="720" height="240"></canvas>
+            <div class="controls">
+              <button id="mario-gen" class="primary">重新生成关卡</button>
+              <button id="mario-play" class="primary">开始/停止 测试</button>
+              <button id="mario-export" class="">导出 JSON</button>
+              <div class="muted">按 ← → 控制，空格跳跃</div>
+            </div>
+          </div>
+
+          <div style="flex:1">
+            <div class="small"><strong>参数</strong></div>
+            <label>种子： <input id="mario-seed" value="42" style="width:110px" /></label>
+            <label>宽度（tiles）： <input id="mario-width" type="range" min="40" max="160" value="100" /> <span id="mario-width-val">100</span></label>
+            <label>平台密度（0-1）： <input id="mario-density" type="range" min="0" max="1" step="0.05" value="0.5" /> <span id="mario-density-val">0.50</span></label>
+            <label>最大跳宽（tiles）： <input id="mario-gap" type="range" min="1" max="6" value="3" /> <span id="mario-gap-val">3</span></label>
+            <label>管道概率： <input id="mario-pipe" type="range" min="0" max="0.3" step="0.01" value="0.06" /> <span id="mario-pipe-val">0.06</span></label>
+            <div style="margin-top:8px"><small class="muted">Tip: 减小密度或增大 gap 会让难度提升。</small></div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px" class="small">
+          <strong>说明：</strong>Mario 风格生成器用“段（segment）+空隙（gap）+管道（pipe）”组合：每一列是 tile 网格（宽度 × 高度），生成器会决定该列是否有地面/平台/管道/道具。
+        </div>
+      </section>
+
+      <!-- SPELUNKY -->
+      <section id="panel-spel" style="display:none">
+        <div style="display:flex;gap:12px;align-items:flex-start">
+          <div style="width:540px">
+            <canvas id="spelCanvas" width="540" height="360"></canvas>
+            <div class="controls">
+              <button id="spel-gen" class="primary">生成洞穴</button>
+              <button id="spel-download" class="">导出 JSON</button>
+              <div class="muted">拖动滑杆观察不同参数效果</div>
+            </div>
+          </div>
+
+          <div style="flex:1">
+            <div class="small"><strong>参数</strong></div>
+            <label>种子： <input id="spel-seed" value="1337" style="width:110px" /></label>
+            <label>网格宽度： <input id="spel-w" type="range" min="40" max="120" value="80" /> <span id="spel-w-val">80</span></label>
+            <label>网格高度： <input id="spel-h" type="range" min="24" max="80" value="48" /> <span id="spel-h-val">48</span></label>
+            <label>初始填充概率（0-1）： <input id="spel-fill" type="range" min="0" max="1" step="0.01" value="0.45" /> <span id="spel-fill-val">0.45</span></label>
+            <label>细胞自动机迭代次数： <input id="spel-iter" type="range" min="0" max="8" value="4" /> <span id="spel-iter-val">4</span></label>
+            <div style="margin-top:8px"><small class="muted">算法：先随机填充（墙/空），再用细胞自动机平滑。或切换到 Drunkard's Walk 生成曲线洞穴。</small></div>
+            <div style="margin-top:8px">
+              <label><input id="spel-mode-drunk" type="checkbox" /> 使用 Drunkard's Walk（随机漫步）替代初始填充</label>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px" class="small">
+          <strong>说明：</strong>Spelunky 风格通过两种常用技术生成洞穴：<br>
+          • Drunkard's Walk（随机游走）适合生成蜿蜒、通道式结构；<br>
+          • Cellular Automata（细胞自动机）适合生成更“天然”的洞窟。
+        </div>
+      </section>
+    </div>
+
+    <div style="margin-top:12px" class="card small">
+      <strong>导出/导入：</strong>每个面板有“导出 JSON”按钮，会将当前 tilemap 导出为 JSON（tiles数组 + 元数据），便于加载到你的游戏或练习中。
+    </div>
+
+    <div style="margin-top:12px" class="card small">
+      <strong>教学建议：</strong>
+      <ul>
+        <li>演示：先展示随机生成的多个样例（更改种子），讲解每个参数对关卡结构的影响。</li>
+        <li>练习：让学生尝试把简单生成器改成更多段式组合（比如加陷阱、移动平台）。</li>
+        <li>扩展：把 JSON 导出接入 Phaser / Godot / Unity 来加载关卡。</li>
+      </ul>
+    </div>
+
+  </main>
+</div>
+
+<footer>生成：随机关卡生成教学示例 · 保存为 HTML 可离线演示</footer>
+
+<script>
+/* =========================
+   Utility: deterministic PRNG
+   ========================= */
+function mulberry32(seed) {
+  let t = seed >>> 0;
+  return function() {
+    t += 0x6D2B79F5;
+    let r = Math.imul(t ^ t >>> 15, 1 | t);
+    r ^= r + Math.imul(r ^ r >>> 7, 61 | r);
+    return ((r ^ r >>> 14) >>> 0) / 4294967296;
+  }
+}
+function hashStrToSeed(str){
+  // simple hash -> int
+  let h=2166136261>>>0;
+  for(let i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h,16777619); }
+  return h >>> 0;
+}
+
+/* =========================
+   Mario-style generator
+   ========================= */
+const tileSize = 8; // pixels per tile for rendering
+const marioCanvas = document.getElementById('marioCanvas');
+const mctx = marioCanvas.getContext('2d');
+
+function generateMarioTiles(seedStr, widthTiles, heightTiles, density, maxGap, pipeProb) {
+  const seed = hashStrToSeed(seedStr.toString());
+  const rnd = mulberry32(seed);
+  const tiles = Array.from({length: heightTiles}, ()=>Array(widthTiles).fill(0)); // 0 air, 1 ground, 2 pipe, 3 coin, 4 enemy
+  const groundY = heightTiles - 2; // ground row index
+  // base ground: fill bottom row
+  for(let x=0;x<widthTiles;x++){
+    tiles[groundY][x] = 1;
+    tiles[groundY+1] && (tiles[groundY+1][x]=1); // two rows of ground if exists
+  }
+  // carve platforms and gaps
+  let x=0;
+  while(x<widthTiles){
+    // decide to place a gap?
+    if(rnd() > density){
+      const gap = Math.floor(1 + rnd()*maxGap);
+      x += gap;
+      continue;
+    }
+    // place platform segment of random length
+    const segLen = 1 + Math.floor(rnd()*6);
+    const yLevel = groundY - 2 - Math.floor(rnd()*4); // platform height above ground
+    for(let i=0;i<segLen && x<widthTiles;i++,x++){
+      tiles[yLevel][x] = 1;
+      // occasionally put coin or enemy or pipe
+      if(rnd() < 0.08) tiles[yLevel-1] && (tiles[yLevel-1][x]=3); // coin above platform
+      if(rnd() < 0.04) tiles[yLevel-1] && (tiles[yLevel-1][x]=4); // enemy placeholder
+    }
+    // insert pipe with some probability
+    if(rnd() < pipeProb && x<widthTiles-1){
+      tiles[groundY-1][x] = 2; tiles[groundY][x] = 1; tiles[groundY+1] && (tiles[groundY+1][x]=1);
+      x++;
+    }
+  }
+  return {tiles, meta:{seed:seedStr,width:widthTiles,height:heightTiles}};
+}
+
+function drawMario(tiles){
+  const h = tiles.length, w = tiles[0].length;
+  mctx.clearRect(0,0,marioCanvas.width,marioCanvas.height);
+  // scale to fit canvas height with tileSize
+  const scale = Math.min(marioCanvas.width / (w*tileSize), marioCanvas.height / (h*tileSize));
+  const ts = tileSize * scale;
+  for(let y=0;y<h;y++){
+    for(let x=0;x<w;x++){
+      const t = tiles[y][x];
+      const px = x*ts, py = y*ts;
+      if(t===1){ // ground
+        mctx.fillStyle = '#4b8b3b';
+        mctx.fillRect(px,py,ts,ts);
+        // top soil
+        mctx.fillStyle = '#3f7a32';
+        mctx.fillRect(px,py,ts,ts*0.5);
+      } else if(t===2){ // pipe
+        mctx.fillStyle='#0f9a7a'; mctx.fillRect(px,py,ts,ts);
+        mctx.fillStyle='#047a63'; mctx.fillRect(px+ts*0.08,py+ts*0.2,ts*0.84,ts*0.6);
+      } else if(t===3){ // coin
+        mctx.fillStyle='#ffd166'; mctx.beginPath(); mctx.arc(px+ts/2,py+ts/2,ts*0.28,0,Math.PI*2); mctx.fill();
+      } else if(t===4){ // enemy
+        mctx.fillStyle='#ff7b7b'; mctx.fillRect(px+ts*0.15,py+ts*0.15,ts*0.7,ts*0.7);
+      } else {
+        // air: optionally draw grid
+        // mctx.strokeStyle='rgba(255,255,255,0.02)'; mctx.strokeRect(px,py,ts,ts);
+      }
+    }
+  }
+}
+
+/* Simple playable prototype: player with left/right and jump */
+let marioPlaying=false;
+let marioLevel = null;
+let player = {x:2, y:0, vx:0, vy:0, w:0.8, h:1.6, onGround:false};
+let keys = {};
+function startStopMarioPlay(){
+  marioPlaying = !marioPlaying;
+  if(marioPlaying){ initPlayer(); requestAnimationFrame(stepMario); } 
+}
+function initPlayer(){
+  // place at leftmost platform
+  player.x = 2; player.y = marioLevel.tiles.length - 4; player.vx=0; player.vy=0;
+}
+function stepMario(){
+  if(!marioPlaying) return;
+  const tiles = marioLevel.tiles;
+  const W = tiles[0].length, H = tiles.length;
+  // physics
+  const dt = 1/60;
+  const speed = 6;
+  const jump = 10;
+  if(keys['ArrowLeft']) player.vx = -speed; else if(keys['ArrowRight']) player.vx = speed; else player.vx = 0;
+  if(keys[' '] && player.onGround){ player.vy = -jump; player.onGround=false; }
+  player.vy += 20*dt; // gravity
+  // integrate
+  player.x += player.vx*dt;
+  player.y += player.vy*dt;
+  // collision simple
+  const footX = Math.floor(player.x), footY = Math.floor(player.y + player.h);
+  player.onGround = false;
+  // check ground under player
+  if(footY >= H){ player.y = H - player.h; player.vy=0; player.onGround=true; }
+  else {
+    for(let tx=Math.floor(player.x); tx<=Math.ceil(player.x+player.w); tx++){
+      if(tiles[footY] && tiles[footY][tx] && tiles[footY][tx]!==0){
+        player.y = footY - player.h; player.vy=0; player.onGround=true; break;
+      }
+    }
+  }
+  // render centered viewport
+  renderMarioPlay();
+  requestAnimationFrame(stepMario);
+}
+function renderMarioPlay(){
+  const tiles = marioLevel.tiles;
+  const h = tiles.length, w = tiles[0].length;
+  mctx.clearRect(0,0,marioCanvas.width,marioCanvas.height);
+  const scale = Math.min(marioCanvas.width / (20*tileSize), marioCanvas.height / (h*tileSize)); // show 20 tiles width
+  const ts = tileSize * scale;
+  // camera centers on player
+  const camX = player.x - 10; // show 10 tiles left
+  for(let y=0;y<h;y++){
+    for(let x=Math.max(0,Math.floor(camX)); x<Math.min(w, Math.floor(camX)+22); x++){
+      const t = tiles[y][x];
+      const px = (x - camX)*ts, py = y*ts;
+      if(t===1){ mctx.fillStyle='#4b8b3b'; mctx.fillRect(px,py,ts,ts); mctx.fillStyle='#3f7a32'; mctx.fillRect(px,py,ts,ts*0.5); }
+      else if(t===2){ mctx.fillStyle='#0f9a7a'; mctx.fillRect(px,py,ts,ts); mctx.fillStyle='#047a63'; mctx.fillRect(px+ts*0.08,py+ts*0.2,ts*0.84,ts*0.6); }
+      else if(t===3){ mctx.fillStyle='#ffd166'; mctx.beginPath(); mctx.arc(px+ts/2,py+ts/2,ts*0.28,0,Math.PI*2); mctx.fill(); }
+      else if(t===4){ mctx.fillStyle='#ff7b7b'; mctx.fillRect(px+ts*0.15,py+ts*0.15,ts*0.7,ts*0.7); }
+    }
+  }
+  // draw player
+  const px = (player.x - camX)*ts, py = player.y*ts;
+  mctx.fillStyle='#3b82f6'; mctx.fillRect(px,py,player.w*ts,player.h*ts);
+}
+
+/* =========================
+   Spelunky-style generator
+   ========================= */
+const spelCanvas = document.getElementById('spelCanvas');
+const sctx = spelCanvas.getContext('2d');
+
+function generateSpelunky(width, height, seedStr, fillProb, iter, useDrunkard=false){
+  const seed = hashStrToSeed(seedStr.toString());
+  const rnd = mulberry32(seed);
+  // initialize grid: 1 = wall, 0 = empty
+  let grid = Array.from({length:height}, ()=>Array(width).fill(1));
+  if(useDrunkard){
+    // Drunkard's Walk carve
+    let x = Math.floor(width/2), y = Math.floor(height/2);
+    const target = Math.floor(width*height*(1-fillProb)); // number of floor tiles to dig
+    grid[y][x]=0; let carved=1;
+    while(carved < target){
+      const dir = Math.floor(rnd()*4);
+      if(dir===0 && x>1) x--; else if(dir===1 && x<width-2) x++; else if(dir===2 && y>1) y--; else if(dir===3 && y<height-2) y++;
+      if(grid[y][x]===1){ grid[y][x]=0; carved++; }
+    }
+  } else {
+    // random fill
+    for(let y=0;y<height;y++){
+      for(let x=0;x<width;x++){
+        grid[y][x] = (rnd() < fillProb) ? 1 : 0;
+      }
+    }
+  }
+  // cellular automata smoothing
+  for(let k=0;k<iter;k++){
+    const next = grid.map(row=>row.slice());
+    for(let y=1;y<height-1;y++){
+      for(let x=1;x<width-1;x++){
+        let wallCount=0;
+        for(let yy=y-1;yy<=y+1;yy++){
+          for(let xx=x-1;xx<=x+1;xx++){
+            if(xx===x && yy===y) continue;
+            if(grid[yy][xx]===1) wallCount++;
+          }
+        }
+        next[y][x] = (wallCount >= 5) ? 1 : 0; // rule
+      }
+    }
+    grid = next;
+  }
+  return {grid, meta:{seed:seedStr, width, height, fillProb, iter, mode: useDrunkard ? 'drunkard' : 'cellular'}};
+}
+
+function drawSpelunky(grid){
+  const H = grid.length, W = grid[0].length;
+  sctx.clearRect(0,0,spelCanvas.width,spelCanvas.height);
+  const ts = Math.min(spelCanvas.width/W, spelCanvas.height/H);
+  for(let y=0;y<H;y++){
+    for(let x=0;x<W;x++){
+      if(grid[y][x]===1){ sctx.fillStyle='#1f2937'; sctx.fillRect(x*ts,y*ts,ts,ts); }
+      else { sctx.fillStyle='#ffd166'; sctx.fillRect(x*ts,y*ts,ts,ts); }
+    }
+  }
+}
+
+/* =========================
+   UI wiring: Mario
+   ========================= */
+const marioSeedEl = document.getElementById('mario-seed');
+const marioWidthEl = document.getElementById('mario-width');
+const marioWidthVal = document.getElementById('mario-width-val');
+const marioDensityEl = document.getElementById('mario-density');
+const marioDensityVal = document.getElementById('mario-density-val');
+const marioGapEl = document.getElementById('mario-gap');
+const marioGapVal = document.getElementById('mario-gap-val');
+const marioPipeEl = document.getElementById('mario-pipe');
+const marioPipeVal = document.getElementById('mario-pipe-val');
+
+marioWidthEl.addEventListener('input', ()=>{ marioWidthVal.textContent = marioWidthEl.value; });
+marioDensityEl.addEventListener('input', ()=>{ marioDensityVal.textContent = Number(marioDensityEl.value).toFixed(2); });
+marioGapEl.addEventListener('input', ()=>{ marioGapVal.textContent = marioGapEl.value; });
+marioPipeEl.addEventListener('input', ()=>{ marioPipeVal.textContent = Number(marioPipeEl.value).toFixed(2); });
+
+function regenMario(){
+  const width = Number(marioWidthEl.value);
+  const height = 30; // fixed height tiles
+  const density = Number(marioDensityEl.value);
+  const maxGap = Number(marioGapEl.value);
+  const pipeProb = Number(marioPipeEl.value);
+  const seed = marioSeedEl.value;
+  const lvl = generateMarioTiles(seed, width, height, density, maxGap, pipeProb);
+  marioLevel = lvl;
+  drawMario(lvl.tiles);
+}
+document.getElementById('mario-gen').addEventListener('click', ()=>{ regenMario(); });
+
+document.getElementById('mario-play').addEventListener('click', ()=>{
+  if(!marioLevel) regenMario();
+  startStopMarioPlay();
+});
+document.getElementById('mario-export').addEventListener('click', ()=>{
+  if(!marioLevel) regenMario();
+  const blob = new Blob([JSON.stringify(marioLevel, null, 2)], {type:'application/json'});
+  const a = document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='mario_level.json'; a.click();
+});
+
+/* keyboard */
+window.addEventListener('keydown',(e)=>{ keys[e.key]=true; });
+window.addEventListener('keyup',(e)=>{ keys[e.key]=false; });
+
+/* initialize */
+regenMario();
+
+/* =========================
+   UI wiring: Spelunky
+   ========================= */
+const spelSeedEl = document.getElementById('spel-seed');
+const spelWEl = document.getElementById('spel-w'); const spelWVal = document.getElementById('spel-w-val');
+const spelHEl = document.getElementById('spel-h'); const spelHVal = document.getElementById('spel-h-val');
+const spelFillEl = document.getElementById('spel-fill'); const spelFillVal = document.getElementById('spel-fill-val');
+const spelIterEl = document.getElementById('spel-iter'); const spelIterVal = document.getElementById('spel-iter-val');
+const spelModeDrunk = document.getElementById('spel-mode-drunk');
+
+spelWEl.addEventListener('input', ()=>{ spelWVal.textContent = spelWEl.value; });
+spelHEl.addEventListener('input', ()=>{ spelHVal.textContent = spelHEl.value; });
+spelFillEl.addEventListener('input', ()=>{ spelFillVal.textContent = Number(spelFillEl.value).toFixed(2); });
+spelIterEl.addEventListener('input', ()=>{ spelIterVal.textContent = spelIterEl.value; });
+
+function regenSpel(){
+  const w = Number(spelWEl.value), h = Number(spelHEl.value);
+  const fill = Number(spelFillEl.value);
+  const iter = Number(spelIterEl.value);
+  const seed = spelSeedEl.value;
+  const modeDrunk = spelModeDrunk.checked;
+  const res = generateSpelunky(w,h,seed,fill,iter,modeDrunk);
+  drawSpelunky(res.grid);
+  // save last
+  window.lastSpel = res;
+}
+document.getElementById('spel-gen').addEventListener('click', ()=>{ regenSpel(); });
+document.getElementById('spel-download').addEventListener('click', ()=>{
+  if(!window.lastSpel) regenSpel();
+  const blob = new Blob([JSON.stringify(window.lastSpel, null, 2)], {type:'application/json'});
+  const a = document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='spelunky_level.json'; a.click();
+});
+
+/* default spel init */
+regenSpel();
+
+/* =========================
+   Tabs switching
+   ========================= */
+document.getElementById('tab-mario').addEventListener('click', ()=>{
+  document.getElementById('panel-mario').style.display='block';
+  document.getElementById('panel-spel').style.display='none';
+  document.getElementById('tab-mario').classList.add('active');
+  document.getElementById('tab-spel').classList.remove('active');
+});
+document.getElementById('tab-spel').addEventListener('click', ()=>{
+  document.getElementById('panel-mario').style.display='none';
+  document.getElementById('panel-spel').style.display='block';
+  document.getElementById('tab-mario').classList.remove('active');
+  document.getElementById('tab-spel').classList.add('active');
+});
+
+/* =========================
+   Notes: minor helpers for teaching
+   ========================= */
+console.log('Procedural levels tutorial ready. Try changing seeds & parameters, then export JSON for use in your game engine.');
+
+</script>
+</body>
+</html>

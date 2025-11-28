@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>网页中写数学公式 四种主流方法对比教学</title>
+    <style>
+        body {
+            font-family: "Microsoft YaHei", Arial, sans-serif;
+            background: #f8fafc;
+            color: #333;
+            line-height: 1.8;
+            margin: 0;
+            padding: 20px;
+        }
+        h1, h2 { text-align: center; color: #2c3e50; }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.1);
+        }
+        .box {
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 25px 0;
+            background: #fafcff;
+        }
+        .title {
+            background: #3498db;
+            color: white;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 1.2em;
+            margin: -20px -20px 20px -20px;
+        }
+        pre {
+            background: #2d3748;
+            color: #f7fafc;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+        }
+        .formula {
+            text-align: center;
+            font-size: 1.5em;
+            padding: 20px;
+            background: #f1f5f9;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+    </style>
+
+    <!-- 方法3：KaTeX（推荐！渲染最美、速度最快） -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/contrib/auto-render.min.js"
+            onload="renderMathInElement(document.body, {delimiters: [
+                {left: '$$', right: '$$', display: true},
+                {left: '$', right: '$', display: false},
+                {left: '\\(', right: '\\)', display: false},
+                {left: '\\[', right: '\\]', display: true}
+            ]});"></script>
+
+    <!-- 方法4：MathJax（功能最强大，但稍慢） -->
+    <!-- 如果你更喜欢 MathJax，可以取消下面两行注释，注释掉上面 KaTeX 的部分 -->
+    <!--
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    -->
+</head>
+<body>
+
+<div class="container">
+    <h1>在 HTML 网页中书写数学公式 — 四种主流方法教学演示</h1>
+
+    <!-- 方法1：纯文本 + Unicode（适合简单公式） -->
+    <div class="box">
+        <div class="title">方法1：纯文本 + Unicode（无需任何外部资源）</div>
+        <p>优点：无需加载任何脚本，打开即显示<br>缺点：复杂公式排版丑</p>
+        <div class="formula">
+            一元二次方程：ax² + bx + c = 0<br><br>
+            求根公式：x = (−b ± √(b²−4ac)) / (2a)<br><br>
+            积分：∫(−∞, +∞) e^(-x²) dx = √π
+        </div>
+        <pre>&lt;p&gt;求根公式：x = (−b ± √(b²−4ac)) / (2a)&lt;/p&gt;</pre>
+    </div>
+
+    <!-- 方法2：图片（传统老方法） -->
+    <div class="box">
+        <div class="title">方法2：用图片展示公式（不推荐）</div>
+        <p>优点：任何浏览器都能显示<br>缺点：不能缩放、搜索、复制，还影响加载速度</p>
+        <div class="formula">
+            <!-- 通过在线 LaTeX 转图片服务生成 -->
+            <img src="https://latex.codecogs.com/svg.latex?\Large x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}" alt="二次公式">
+            <br><br>
+            <img src="https://latex.codecogs.com/svg.latex?\int_{-\infty}^{\infty}e^{-x^2}dx=\sqrt{\pi}" alt="高斯积分">
+        </div>
+    </div>
+
+    <!-- 方法3：KaTeX（强烈推荐！最美最快） -->
+    <div class="box">
+        <div class="title">方法3：KaTeX（当前最推荐！渲染速度飞快、效果极美）</div>
+        <p>只需引入两个 CDN 文件，自动渲染 $$ 和 \[ \] 内的公式</p>
+
+        <div class="formula">
+            一元二次方程求根公式：<br>
+            $$ x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a} $$
+            <br><br>
+            高斯积分：<br>
+            \[ \int_{-\infty}^{+\infty} e^{-x^2} \, dx = \sqrt{\pi} \]
+            <br><br>
+            行内公式示例：质能方程 $E=mc^2$
+        </div>
+
+        <pre>&lt;!-- 1. 引入 KaTeX CSS 和 JS --&gt;
+&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.css"&gt;
+&lt;script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.js"&gt;&lt;/script>
+&lt;script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/contrib/auto-render.min.js"&gt;&lt;/script&gt;
+
+&lt;!-- 2. 写公式就这么简单 --&gt;
+$$ x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a} $$
+
+\[ \int_{-\infty}^{\infty} e^{-x^2} dx = \sqrt{\pi} \]</pre>
+    </div>
+
+    <!-- 方法4：MathJax（功能最全，支持最高级语法） -->
+    <div class="box">
+        <div class="title">方法4：MathJax 3（功能最强大，适合论文级复杂公式）</div>
+        <p>如果你需要化学方程式、自动编号、对齐环境等，用 MathJax</p>
+
+        <!-- 下面这几行只有当你启用 MathJax 时才会渲染 -->
+        <div class="formula">
+            $$ \begin{cases}
+                ax + by = e \\
+                cx + dy = f
+            \end{cases} $$
+
+            $$ \sum_{k=1}^{n} k^2 = \frac{n(n+1)(2n+1)}{6} $$
+        </div>
+    </div>
+
+    <!-- 总结表格 -->
+    <h2 style="margin-top:50px;">四种方法对比总结（推荐顺序）</h2>
+    <table border="1" cellpadding="12" cellspacing="0" width="100%" style="border-collapse:collapse;margin-top:20px;">
+        <tr style="background:#3498db;color:white;">
+            <th>排名</th><th>方法</th><th>渲染效果</th><th>加载速度</th><th>是否支持复杂公式</th><th>推荐场景</th>
+        </tr>
+        <tr><td>1</td><td>KaTeX</td><td>★★★★★</td><td>极快</td><td>支持90%以上</td><td>博客、文档、教学网站（强烈推荐）</td></tr>
+        <tr><td>2</td><td>MathJax</td><td>★★★★★</td><td>稍慢</td><td>几乎全部</td><td>学术论文、复杂公式</td></tr>
+        <tr><td>3</td><td>Unicode纯文本</td><td>★★☆☆☆</td><td>最快</td><td>仅简单公式</td><td>对公式要求不高时</td></tr>
+        <tr><td>4</td><td>图片</td><td>★★★☆☆</td><td>中等</td><td>全部</td><td>不推荐（除非特殊需求）</td></tr>
+    </table>
+
+    <p style="text-align:center;margin-top:40px;color:#7f8c8d;">
+        结论：99% 的场景直接复制上面的 KaTeX 三行代码即可完美解决公式问题！
+    </p>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>囚徒的协议 (v2.0 全策略版)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        /* 囚徒(方块)的样式 */
+        .prisoner-box {
+            width: 28px;
+            height: 28px;
+            border-radius: 4px;
+            transition: all 0.2s ease-in-out;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+            border: 2px solid transparent;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.75em;
+            color: rgba(255,255,255,0.8);
+        }
+
+        /* 响应式方块大小 */
+        @media (max-width: 640px) {
+            .prisoner-box {
+                width: 22px;
+                height: 22px;
+                font-size: 0.65em;
+            }
+        }
+        
+        /* 当前访问的囚徒 */
+        .prisoner-box.visiting {
+            transform: scale(1.5);
+            box-shadow: 0 8px 12px rgba(250, 204, 21, 0.5); /* yellow-400 shadow */
+            border-color: #facc15; /* yellow-400 */
+            z-index: 10;
+        }
+
+        /* 灯泡样式 */
+        #lightbulb {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            margin: 10px auto;
+            transition: all 0.3s ease;
+            cursor: default;
+        }
+        #lightbulb.on {
+            background-color: #fde047; /* yellow-300 */
+            box-shadow: 0 0 20px 10px #fde047;
+        }
+        #lightbulb.off {
+            background-color: #374151; /* gray-700 */
+            box-shadow: inset 0 4px 8px rgba(0,0,0,0.4);
+        }
+
+        /* 模态窗口 (用于设置和游戏结束) */
+        .modal-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease-in-out;
+        }
+        .modal-backdrop.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .modal-content {
+            transform: scale(0.9);
+            transition: transform 0.3s ease-in-out;
+        }
+        .modal-backdrop.visible .modal-content {
+            transform: scale(1);
+        }
+
+        /* 窗口折叠标题 */
+        .window-summary {
+            text-2xl font-bold text-yellow-400 border-b border-gray-700 pb-3 cursor-pointer hover:text-yellow-300 transition-colors list-none; 
+            display: block; 
+        }
+        .window-summary::-webkit-details-marker {
+            display: none; 
+        }
+
+        /* 窗口 3 (日志) 的样式 */
+        #log-content {
+            font-family: "Courier New", Courier, monospace;
+            font-size: 0.9em;
+            line-height: 1.7;
+            background-color: #111827; /* gray-900 */
+            color: #d1d5db; /* gray-300 */
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #374151; /* gray-700 */
+            white-space: pre-wrap;
+            overflow-x: auto;
+            height: 300px;
+            max-h: 300px;
+            overflow-y: auto;
+            display: block;
+            margin-top: 8px;
+        }
+        #log-content p { margin-bottom: 4px; }
+        #log-content p .day { color: #9ca3af; } /* gray-400 */
+        #log-content p .prisoner { color: #60a5fa; } /* blue-400 */
+        #log-content p .action-on { color: #facc15; } /* yellow-400 */
+        #log-content p .action-off { color: #93c5fd; } /* blue-300 */
+        #log-content p .action-count { color: #4ade80; } /* green-400 */
+        #log-content p .action-fail { color: #f87171; } /* red-400 */
+        #log-content p .action-phase { color: #c084fc; } /* purple-400 */
+
+        /* 窗口 4 (分析) 的样式 */
+        #analysis-content h3 {
+            font-size: 1.25em; /* text-xl */
+            font-weight: 700;
+            color: #facc15; /* yellow-400 */
+            margin-top: 16px;
+            border-bottom: 1px solid #4b5563; /* gray-600 */
+            padding-bottom: 4px;
+        }
+        #analysis-content h4 {
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #d1d5db; /* gray-300 */
+            margin-top: 12px;
+        }
+        #analysis-content ul {
+            list-style-type: disc;
+            margin-left: 20px;
+            margin-top: 8px;
+        }
+        #analysis-content code {
+            font-family: "Courier New", Courier, monospace;
+            background-color: #111827; /* gray-900 */
+            color: #fcd34d; /* amber-300 */
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-300 flex flex-col items-center justify-center min-h-screen p-4">
+
+    <div id="simulation-main" class="w-full max-w-7xl mx-auto hidden">
+        <h1 class="text-3xl md:text-4xl font-bold text-yellow-400 text-center mb-6">囚徒的协议 (v2.0)</h1>
+        
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            
+            <div id="window-simulation" class="bg-gray-800 rounded-2xl shadow-2xl p-6 space-y-4 md:col-span-1 order-1">
+                <h3 class="text-2xl font-bold text-yellow-400 border-b border-gray-700 pb-3">窗口 1: 模拟区</h3>
+                
+                <div id="sim-status" class="p-4 rounded-lg text-center font-semibold transition-all duration-300" role="status">
+                    <p id="strategy-display" class="text-sm text-gray-400"></p>
+                    <p id="day-indicator" class="text-xl"></p>
+                </div>
+                
+                <div>
+                    <p class="text-center text-lg font-semibold">灯泡状态</p>
+                    <div id="lightbulb" class="off"></div>
+                    <p id="lightbulb-status" class="text-center text-xl font-bold">OFF</p>
+                </div>
+
+                <div class="bg-gray-900/50 p-4 rounded-lg text-center min-h-[110px]">
+                    <p id="counter-label" class="text-sm text-gray-400">计数员 (P1) 内部计数</p>
+                    <p id="counter-status" class="text-3xl font-bold text-green-400">0 / 99</p>
+                    <p id="counter-target-display" class="text-xs text-gray-500"></p>
+                </div>
+
+                <div class="bg-gray-900/50 p-4 rounded-lg text-center">
+                    <p class="text-sm text-gray-400">当前访问者</p>
+                    <p id="visiting-prisoner" class="text-2xl font-bold text-blue-400">-</p>
+                </div>
+
+                <div class="sim-controls pt-4 space-y-3">
+                    <div class="grid grid-cols-2 gap-3">
+                        <button id="start-pause-btn" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg transition duration-300">
+                            开始模拟
+                        </button>
+                        <button id="step-btn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition duration-300">
+                            下一步 (1天)
+                        </button>
+                    </div>
+                    <div>
+                        <label for="speed-slider" class="block mb-1 text-sm font-medium text-gray-400">模拟速度 (天/秒)</label>
+                        <input id="speed-slider" type="range" min="1" max="100" value="10" class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer">
+                    </div>
+                    <button id="reset-btn" class="w-full bg-yellow-600 hover:bg-yellow-700 text-gray-900 font-bold py-3 px-4 rounded-lg transition duration-300">
+                        返回设置
+                    </button>
+                </div>
+            </div>
+
+            <div id="window-prisoners" class="bg-gray-800 rounded-2xl shadow-2xl p-6 order-2 md:order-3 md:col-span-2">
+                <h3 class="text-2xl font-bold text-yellow-400 border-b border-gray-700 pb-3">窗口 2: 囚徒状态可视化</h3>
+                <div id="prisoner-grid-stats" class="text-center text-gray-400 mb-2"></div>
+                <div id="prisoner-grid" class="mt-4 flex flex-wrap gap-2 justify-center max-h-[400px] overflow-y-auto p-2 bg-gray-900/50 rounded-lg">
+                    </div>
+                <div class="flex flex-wrap gap-x-4 gap-y-2 mt-4 text-sm">
+                    <span class="flex items-center"><span class="prisoner-box bg-gray-600 w-4 h-4 mr-2"></span> 普通 / 追随者 (未开灯)</span>
+                    <span class="flex items-center"><span class="prisoner-box bg-blue-600 w-4 h-4 mr-2"></span> 普通 / 追随者 (已开灯)</span>
+                    <span class="flex items-center"><span class="prisoner-box bg-yellow-600 w-4 h-4 mr-2"></span> 计数员 (V1-V3)</span>
+                    <span class="flex items-center"><span class="prisoner-box bg-red-600 w-4 h-4 mr-2"></span> 角色冲突 (V3)</span>
+                    <span class="flex items-center"><span class="prisoner-box bg-purple-500 w-4 h-4 mr-2"></span> 候选人 (V4)</span>
+                    <span class="flex items-center"><span class="prisoner-box bg-green-500 w-4 h-4 mr-2"></span> 领导者 (V4)</span>
+                </div>
+            </div>
+            
+            <div id="window-log" class="bg-gray-800 rounded-2xl shadow-2xl p-6 order-3 md:order-4 md:col-span-3">
+                <details open>
+                    <summary class="window-summary">
+                        窗口 3: 模拟日志 (历史)
+                    </summary>
+                    <div id="log-content">
+                        <p class="text-gray-500">点击 "开始模拟" 来查看日志...</p>
+                    </div>
+                </details>
+            </div>
+
+            <div id="window-analysis" class="bg-gray-800 rounded-2xl shadow-2xl p-6 order-4 md:order-2 md:col-span-2 md:row-span-2">
+                 <details open>
+                    <summary class="window-summary">
+                        窗口 4: 策略与信息论分析
+                    </summary>
+                    <div id="analysis-content" class="mt-4 space-y-3 text-gray-300 leading-relaxed max-h-[800px] overflow-y-auto">
+                        
+                        <div id="analysis-v1" class="hidden">
+                            <h3>策略一：初始状态已知 (灯灭)</h3>
+                            <p>这是最经典的版本。我们指定一名囚徒 (P1) 为"计数员"，其他99人为"普通囚犯"。</p>
+                            
+                            <h4>通信协议</h4>
+                            <ul>
+                                <li><strong>计数员 (C):</strong> 进入房间。如果灯<strong>亮</strong>，他将计数<code>+1</code>，然后**关灯**。如果灯灭，他什么也不做。当他的计数达到 <code>N-1</code> (即99) 时，他宣告胜利。</li>
+                                <li><strong>普通囚犯 (P):</strong> 每个普通囚犯都有一个内部状态：<code>hasFlipped</code> (是否开过灯)，初始为 <code>false</code>。
+                                    <ul>
+                                        <li>如果灯<strong>灭</strong> 且 <code>hasFlipped == false</code>：他**开灯**，并设置 <code>hasFlipped = true</code>。</li>
+                                        <li>在其他任何情况下（灯亮、或已开过灯），他都什么也不做。</li>
+                                    </ul>
+                                </li>
+                            </ul>
+
+                            <h4>信息论分析</h4>
+                            <ul>
+                                <li><strong>复杂度与时间 (平均):</strong> <code>O(N²)</code>。对于 N=100，约 **105,000 天**。</li>
+                            </ul>
+                        </div>
+                        
+                        <div id="analysis-v2" class="hidden">
+                            <h3>策略二：初始状态未知</h3>
+                            <p>这是一个更鲁棒的策略。我们不知道灯是开是关。计数员 C 需要一个内部状态 <code>seenFirstON</code> 来消除初始状态的 1-bit 熵，将系统同步到已知状态。</p>
+                            
+                            <h4>通信协议</h4>
+                            <ul>
+                                <li><strong>计数员 (C):</strong> 如果灯**亮**，且是**首次**发现灯亮（<code>seenFirstON == false</code>），则**关灯**但不计数。之后发现的灯亮信号才计数。</li>
+                                <li><strong>普通囚犯 (P):</strong> 逻辑同策略一。</li>
+                            </ul>
+
+                            <h4>信息论分析</h4>
+                            <ul>
+                                <li><strong>协议鲁棒性:</strong> C 的 <code>seenFirstON</code> 状态被用来消除初始熵，强制将系统同步到灯灭状态。</li>
+                                <li><strong>复杂度与时间 (平均):</strong> 仍然约为 <strong>O(N²)</strong>。</li>
+                            </ul>
+                        </div>
+
+                        <div id="analysis-v3" class="hidden">
+                            <h3>策略三：概率性角色 (不可靠)</h3>
+                            <p>此策略模拟了“缺乏共识”的后果。每个囚犯以 <code>1/N</code> 的概率在首次访问时成为“计数员”。</p>
+                            
+                            <h4>失败分析 (信道竞争)</h4>
+                            <ul>
+                                <li><strong>0 个计数员 (~36.8%):</strong> 无人读取信道，协议僵局。</li>
+                                <li><strong>2 个或更多计数员 (~26.4%):</strong> 多个 C 会“瓜分”计数信号，导致**过早、错误的宣告** (Race Condition)。</li>
+                                <li><strong>恰好 1 个计数员 (~36.8%):</strong> 仅在此情况下协议成功。</li>
+                            </ul>
+                            
+                            <h4>复杂度与时间</h4>
+                            <ul>
+                                <li><strong>概率:</strong> 协议成功的总概率仅为 <strong>~36.8%</strong>。</li>
+                            </ul>
+                        </div>
+
+                        <div id="analysis-v4" class="hidden">
+                            <h3>策略四：“锦标赛”选举 (可靠的协议力量)</h3>
+                            <p>这是一个完美的协议，它不需要任何先验的指定，并通过“推理”机制来达成唯一的共识。这完全依赖于**协议的力量**。</p>
+                            <p>协议分为两个阶段：<strong>阶段一 (选举/推理)</strong> 和 <strong>阶段二 (计数/履行职能)</strong>。</p>
+                            
+                            <h4>阶段一：领导者选举 (推理与共识)</h4>
+                            <p>所有囚犯都是 <code>Candidate</code> (候选人)，<code>hasFlipped</code> 为“存活计数”。</p>
+                            <ul>
+                                <li><strong>观测推理：</strong>
+                                    <ul>
+                                        <li>如果灯**灭**：候选人“推理”自己赢了本轮，**开灯**，<code>存活计数 +1</code>。</li>
+                                        <li>如果灯**亮**：候选人“推理”自己输了本轮，被**淘汰**为 <code>Follower</code> (追随者)。</li>
+                                    </ul>
+                                </li>
+                                <li><strong>重置房间：</strong> <code>Follower</code> (追随者) 的职责是：如果灯**亮**，则**关灯**，为下一轮选举重置信道。</li>
+                            </ul>
+                            
+                            <h4>阶段转换 (意识的瞬间)</h4>
+                            <ul>
+                                <li>当一个 <code>Candidate</code> 的**存活计数达到 N** 时，他**意识到**所有其他 N-1 人都已成为 <code>Follower</code>。</li>
+                                <li>他将自己宣告为 <code>Leader</code> (领导者)，系统进入阶段二。</li>
+                            </ul>
+
+                            <h4>阶段二：执行计数 (履行职能)</h4>
+                            <p>一旦领导者被选出，协议退化为鲁棒的“策略二”：</p>
+                            <ul>
+                                <li><strong><code>Leader</code> (领导者):</strong> 扮演策略二中的计数员。</li>
+                                <li><strong><code>Follower</code> (追随者):</strong> 扮演策略二中的普通囚犯，重置 <code>hasFlipped</code> (开始开灯信号)。</li>
+                            </ul>
+
+                            <h4>复杂度与时间</h4>
+                            <ul>
+                                <li><strong>概率:</strong> 100% 成功。</li>
+                                <li><strong>时间 (平均):</strong> 两个 <code>O(N²)</code> 阶段。总时间复杂度约为 <strong>O(N²)</strong>。</li>
+                            </ul>
+                        </div>
+
+                    </div>
+                </details>
+            </div>
+        </div>
+    </div>
+
+    <div id="sim-over-modal" class="modal-backdrop">
+        <div class="modal-content bg-gray-700 rounded-2xl shadow-2xl p-8 text-center max-w-sm w-full">
+            <h2 id="sim-over-title" class="text-2xl font-bold mb-4">模拟结束!</h2>
+            <p id="sim-over-message" class="text-gray-300 mb-6">宣告成功!</p>
+            <p id="sim-over-stats" class="text-sm text-gray-400 mb-6"></p>
+            <button id="modal-close-btn" class="w-full bg-yellow-500 hover:bg-yellow-600 text-gray-900 font-bold py-2 px-6 rounded-lg transition duration-300">
+                重新设置
+            </button>
+        </div>
+    </div>
+
+    <div id="setup-modal" class="modal-backdrop visible">
+        <div class="modal-content bg-gray-700 rounded-2xl shadow-2xl p-8 max-w-md w-full space-y-4">
+            <h2 class="text-2xl font-bold mb-4 text-yellow-400 text-center">模拟设置</h2>
+            
+            <div class="text-left">
+                <label for="strategy-version" class="block mb-2 text-sm font-medium text-gray-300">1. 选择策略版本:</label>
+                <select id="strategy-version" class="bg-gray-600 border border-gray-500 text-white text-sm rounded-lg focus:ring-yellow-500 focus:border-yellow-500 block w-full p-2.5">
+                    <option value="v1">策略一: 初始状态已知 (灯灭)</option>
+                    <option value="v2">策略二: 初始状态未知</option>
+                    <option value="v3">策略三: 概率性角色 (不可靠)</option>
+                    <option value="v4">策略四: "锦标赛"选举 (可靠)</option>
+                </select>
+            </div>
+            
+            <div class="text-left">
+                <label for="num-prisoners" class="block mb-2 text-sm font-medium text-gray-300">2. 囚犯人数 (N):</label>
+                <input type="number" id="num-prisoners" class="bg-gray-600 border border-gray-500 text-white text-sm rounded-lg focus:ring-yellow-500 focus:border-yellow-500 block w-full p-2.5" value="100" min="3">
+            </div>
+
+            <p id="setup-error" class="text-red-500 text-xs h-4"></p>
+            
+            <div class="pt-4">
+                <button id="start-sim-btn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-lg transition duration-300">开始模拟</button>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            // --- 全局模拟状态 ---
+            let simState = {
+                strategyVersion: 'v1', 
+                numPrisoners: 100,
+                prisoners: [], // { id, role: 'candidate'|'follower'|'leader'|'counter'|'normal'|'undecided', hasFlipped: 0, visitCount: 0 }
+                lightIsOn: false,
+                
+                // 计数员状态
+                counterId: 1, 
+                counterInternalCount: 0,
+                counterTarget: 99,
+                counterSeenFirstON: false, 
+                
+                // 模拟器状态
+                day: 0,
+                isSimRunning: false,
+                hasDeclared: false,
+                simSpeedMs: 100, 
+                intervalId: null,
+                logHistory: [],
+
+                // V3/V4 状态
+                actualCounters: 0, // V3: 计数员数量 | V4: 候选人数量
+                isV3Failed: false,
+                simPhase: 'counting', // V4: 'election' | 'counting'
+            };
+
+            // --- DOM 元素引用 ---
+            const simMain = document.getElementById('simulation-main');
+            const simOverModal = document.getElementById('sim-over-modal');
+            const setupModal = document.getElementById('setup-modal');
+            
+            // 设置
+            const strategySelect = document.getElementById('strategy-version');
+            const numPrisonersInput = document.getElementById('num-prisoners');
+            const startSimBtn = document.getElementById('start-sim-btn');
+            const setupError = document.getElementById('setup-error');
+            
+            // 窗口 1: 模拟
+            const strategyDisplay = document.getElementById('strategy-display');
+            const dayIndicator = document.getElementById('day-indicator');
+            const lightbulb = document.getElementById('lightbulb');
+            const lightbulbStatus = document.getElementById('lightbulb-status');
+            const counterLabel = document.getElementById('counter-label');
+            const counterStatus = document.getElementById('counter-status');
+            const counterTargetDisplay = document.getElementById('counter-target-display');
+            const visitingPrisoner = document.getElementById('visiting-prisoner');
+            const startPauseBtn = document.getElementById('start-pause-btn');
+            const stepBtn = document.getElementById('step-btn');
+            const speedSlider = document.getElementById('speed-slider');
+            const resetBtn = document.getElementById('reset-btn');
+
+            // 窗口 2: 可视化
+            const prisonerGrid = document.getElementById('prisoner-grid');
+            const prisonerGridStats = document.getElementById('prisoner-grid-stats');
+
+            // 窗口 3: 日志
+            const logContent = document.getElementById('log-content');
+            
+            // 窗口 4: 分析
+            const analysisContent = document.getElementById('analysis-content');
+            const analysisV1 = document.getElementById('analysis-v1');
+            const analysisV2 = document.getElementById('analysis-v2');
+            const analysisV3 = document.getElementById('analysis-v3');
+            const analysisV4 = document.getElementById('analysis-v4'); // V4
+
+            // 结束模态
+            const simOverTitle = document.getElementById('sim-over-title');
+            const simOverMessage = document.getElementById('sim-over-message');
+            const simOverStats = document.getElementById('sim-over-stats');
+            const modalCloseBtn = document.getElementById('modal-close-btn');
+
+            // --- 事件监听 ---
+            startSimBtn.addEventListener('click', initializeSimulation);
+            resetBtn.addEventListener('click', resetSimulation);
+            modalCloseBtn.addEventListener('click', resetSimulation);
+            
+            startPauseBtn.addEventListener('click', toggleSimulation);
+            stepBtn.addEventListener('click', runSimulationStep);
+            
+            speedSlider.addEventListener('input', (e) => {
+                const speedValue = parseInt(e.target.value, 10); // 1 to 100
+                simState.simSpeedMs = 1000 / speedValue;
+                if (simState.isSimRunning) {
+                    pauseSimulation();
+                    startSimulation();
+                }
+            });
+
+
+            // --- 核心逻辑函数 ---
+
+            /**
+             * 1. 初始化模拟
+             */
+            function initializeSimulation() {
+                setupError.textContent = ''; 
+                const n = parseInt(numPrisonersInput.value, 10);
+                if (n <= 1) {
+                    setupError.textContent = '囚犯人数必须 > 1';
+                    return;
+                }
+
+                // 重置状态
+                simState = {
+                    ...simState, // 保留 simSpeedMs
+                    strategyVersion: strategySelect.value,
+                    numPrisoners: n,
+                    prisoners: [],
+                    day: 0,
+                    isSimRunning: false,
+                    hasDeclared: false,
+                    intervalId: null,
+                    logHistory: [],
+                    counterInternalCount: 0,
+                    counterSeenFirstON: false,
+                    actualCounters: 0,
+                    isV3Failed: false,
+                    simPhase: 'counting', // 默认为计数
+                    counterId: null, // 默认无
+                };
+                
+                logContent.innerHTML = ''; // 清空日志
+
+                // 初始化囚徒
+                for (let i = 1; i <= n; i++) {
+                    simState.prisoners.push({
+                        id: i,
+                        role: 'undecided', // 默认为 'undecided'
+                        hasFlipped: 0,      // V1-V3: 0 or 1 | V4: 存活计数
+                        visitCount: 0,
+                    });
+                }
+                
+                // 根据策略设置
+                switch (simState.strategyVersion) {
+                    case 'v1':
+                        simState.lightIsOn = false;
+                        simState.counterTarget = n - 1;
+                        simState.prisoners[0].role = 'counter'; 
+                        simState.counterId = 1;
+                        simState.actualCounters = 1;
+                        simState.prisoners.slice(1).forEach(p => p.role = 'normal');
+                        strategyDisplay.textContent = '策略一: 初始灯灭';
+                        break;
+                    case 'v2':
+                        simState.lightIsOn = Math.random() < 0.5; 
+                        simState.counterTarget = n - 1;
+                        simState.prisoners[0].role = 'counter'; 
+                        simState.counterId = 1;
+                        simState.actualCounters = 1;
+                        simState.prisoners.slice(1).forEach(p => p.role = 'normal');
+                        strategyDisplay.textContent = '策略二: 初始状态未知';
+                        break;
+                    case 'v3':
+                        simState.lightIsOn = false; 
+                        simState.counterTarget = n - 1;
+                        strategyDisplay.textContent = '策略三: 概率性角色';
+                        break;
+                    case 'v4':
+                        simState.lightIsOn = Math.random() < 0.5; // V4 协议对初始状态鲁棒
+                        simState.counterTarget = n - 1;
+                        simState.simPhase = 'election';
+                        simState.actualCounters = n; // 所有人都是候选人
+                        simState.prisoners.forEach(p => p.role = 'candidate');
+                        strategyDisplay.textContent = '策略四: 选举 (阶段 1)';
+                        break;
+                }
+
+                setupModal.classList.remove('visible');
+                simMain.classList.remove('hidden');
+
+                renderAnalysis();
+                updateAllUI();
+                renderPrisonerGrid(); 
+            }
+            
+            /**
+             * 2. 重置模拟 (返回设置)
+             */
+            function resetSimulation() {
+                pauseSimulation();
+                simOverModal.classList.remove('visible');
+                simMain.classList.add('hidden');
+                setupModal.classList.add('visible');
+                setupError.textContent = '';
+            }
+
+            /**
+             * 3. 切换开始/暂停
+             */
+            function toggleSimulation() {
+                if (simState.isSimRunning) {
+                    pauseSimulation();
+                } else {
+                    startSimulation();
+                }
+            }
+
+            function startSimulation() {
+                if (simState.hasDeclared || simState.isV3Failed) return;
+                simState.isSimRunning = true;
+                startPauseBtn.textContent = '暂停模拟';
+                startPauseBtn.classList.remove('bg-green-600', 'hover:bg-green-700');
+                startPauseBtn.classList.add('bg-red-600', 'hover:bg-red-700');
+                stepBtn.disabled = true;
+                simState.intervalId = setInterval(runSimulationStep, simState.simSpeedMs);
+            }
+
+            function pauseSimulation() {
+                simState.isSimRunning = false;
+                startPauseBtn.textContent = '继续模拟';
+                startPauseBtn.classList.add('bg-green-600', 'hover:bg-green-700');
+                startPauseBtn.classList.remove('bg-red-600', 'hover:bg-red-700');
+                stepBtn.disabled = false;
+                clearInterval(simState.intervalId);
+            }
+
+            /**
+             * 4. 运行单步模拟
+             */
+            function runSimulationStep() {
+                if (simState.hasDeclared || simState.isV3Failed) {
+                    pauseSimulation();
+                    return;
+                }
+
+                simState.day++;
+                
+                // 随机选择一个囚徒
+                const prisonerIndex = Math.floor(Math.random() * simState.numPrisoners);
+                const prisoner = simState.prisoners[prisonerIndex];
+                prisoner.visitCount++;
+                
+                visitingPrisoner.textContent = `P${prisoner.id}`;
+                
+                // 应用策略
+                applyStrategyLogic(prisoner);
+                
+                // 更新UI
+                updateAllUI(prisoner); // 传入当前囚犯
+                highlightVisitingPrisoner(prisoner.id);
+                
+                // 检查宣告
+                checkDeclaration(prisoner);
+            }
+
+            /**
+             * 5. 应用策略逻辑 (核心)
+             */
+            function applyStrategyLogic(prisoner) {
+                let logMsg = `<span class="day">(Day ${simState.day})</span> <span class="prisoner">P${prisoner.id}</span> [${prisoner.role}] 访问。灯 ${simState.lightIsOn ? 'ON' : 'OFF'}。`;
+
+                // --- 策略四 逻辑 ---
+                if (simState.strategyVersion === 'v4') {
+                    if (simState.simPhase === 'election') {
+                        logMsg = applyV4ElectionLogic(prisoner, logMsg);
+                    } else { // 'counting'
+                        logMsg = applyV4CountingLogic(prisoner, logMsg);
+                    }
+                } 
+                // --- 策略三 逻辑 ---
+                else if (simState.strategyVersion === 'v3') {
+                    if (prisoner.role === 'undecided') {
+                        // 首次访问，决定角色
+                        if (Math.random() < (1.0 / simState.numPrisoners)) {
+                            prisoner.role = 'counter';
+                            simState.actualCounters++;
+                            logMsg += ` <span class="action-count">角色确定: 计数员!</span>`;
+                        } else {
+                            prisoner.role = 'normal';
+                            logMsg += ` 角色确定: 普通。`;
+                        }
+                        // 动态更新 P1 (或第一个C) 的状态
+                        if (simState.counterId === null && prisoner.role === 'counter') {
+                            simState.counterId = prisoner.id;
+                        }
+                        // V3 失败检查
+                        if (prisoner.role === 'counter' && simState.actualCounters > 1) {
+                            logMsg += ` <span class="action-fail">失败: 出现第 ${simState.actualCounters} 个计数员!</span>`;
+                            simState.isV3Failed = true;
+                        }
+                    }
+                    // 应用 V1/V2 的逻辑 (V3 假设 V1 逻辑)
+                    logMsg = applyV1V2Logic(prisoner, logMsg, 'v1');
+                }
+                // --- 策略一 / 策略二 逻辑 ---
+                else {
+                    logMsg = applyV1V2Logic(prisoner, logMsg, simState.strategyVersion);
+                }
+
+                log(logMsg);
+            }
+            
+            /**
+             * 5a. 策略 1/2/3 逻辑
+             */
+            function applyV1V2Logic(prisoner, logMsg, version) {
+                const role = prisoner.role;
+                if (role === 'counter') {
+                    if (version === 'v2') {
+                        if (simState.lightIsOn) {
+                            if (!simState.counterSeenFirstON) {
+                                simState.counterSeenFirstON = true;
+                                simState.lightIsOn = false;
+                                logMsg += ` <span class="action-off">发现灯亮(首次)，关灯 (不计数)。</span>`;
+                            } else {
+                                simState.counterInternalCount++;
+                                simState.lightIsOn = false;
+                                logMsg += ` <span class="action-count">发现灯亮，计数+1 (${simState.counterInternalCount})，关灯。</span>`;
+                            }
+                        } else {
+                            logMsg += ` 灯灭，无操作。`;
+                        }
+                    } else { // V1 (and V3)
+                        if (simState.lightIsOn) {
+                            simState.counterInternalCount++;
+                            simState.lightIsOn = false;
+                            logMsg += ` <span class="action-count">发现灯亮，计数+1 (${simState.counterInternalCount})，关灯。</span>`;
+                        } else {
+                            logMsg += ` 灯灭，无操作。`;
+                        }
+                    }
+                } 
+                else if (role === 'normal') {
+                    if (!simState.lightIsOn && prisoner.hasFlipped === 0) {
+                        simState.lightIsOn = true;
+                        prisoner.hasFlipped = 1; 
+                        logMsg += ` <span class="action-on">发现灯灭 (首次)，开灯。</span>`;
+                    } else {
+                        logMsg += ` 无操作。`;
+                    }
+                }
+                return logMsg;
+            }
+            
+            /**
+             * 5b. 策略四 选举逻辑
+             * (这是 "推理" 和 "意识" 的核心)
+             */
+            function applyV4ElectionLogic(prisoner, logMsg) {
+                if (prisoner.role === 'candidate') {
+                    if (simState.lightIsOn) {
+                        // 推理: "我输了这一轮"
+                        prisoner.role = 'follower';
+                        prisoner.hasFlipped = 0; // 重置存活计数
+                        simState.actualCounters--;
+                        logMsg += ` <span class="action-fail">发现灯亮，淘汰为 "追随者"。</span>`;
+                    } else {
+                        // 推理: "我赢了这一轮"
+                        simState.lightIsOn = true;
+                        prisoner.hasFlipped++; // 存活计数+1
+                        logMsg += ` <span class="action-count">发现灯灭，开灯 (存活: ${prisoner.hasFlipped})。</span>`;
+                        
+                        // --- 阶段转换 (关键: "意识" 到自己是领导者) ---
+                        if (prisoner.hasFlipped >= simState.numPrisoners) {
+                            // 意识: "我已存活N轮，我是唯一的领导者"
+                            prisoner.role = 'leader';
+                            simState.counterId = prisoner.id;
+                            simState.simPhase = 'counting';
+                            simState.actualCounters = 0; // 不再有候选人
+                            
+                            logMsg += ` <span class="action-phase">存活 >= ${simState.numPrisoners}！宣告为 "领导者"！系统进入计数阶段！</span>`;
+                            
+                            // "履行职能" 的准备工作:
+                            // 为阶段二重置系统 (同 V2)
+                            simState.counterSeenFirstON = false;
+                            simState.counterInternalCount = 0;
+                            // 重置所有追随者的 hasFlipped，以便他们用于计数
+                            simState.prisoners.forEach(p => { 
+                                if (p.role === 'follower') p.hasFlipped = 0; 
+                            });
+                        }
+                    }
+                } else { // prisoner.role === 'follower'
+                    if (simState.lightIsOn) {
+                        // "追随者" 的职责：重置房间
+                        simState.lightIsOn = false;
+                        logMsg += ` <span class="action-off">[追随者] 发现灯亮，关灯重置。</span>`;
+                    } else {
+                        logMsg += ` [追随者] 灯灭，无操作。`;
+                    }
+                }
+                return logMsg;
+            }
+
+            /**
+             * 5c. 策略四 计数逻辑 (同 V2)
+             * (领导者 "履行职能")
+             */
+            function applyV4CountingLogic(prisoner, logMsg) {
+                if (prisoner.role === 'leader') {
+                    // "领导者" 扮演 策略二 的计数员
+                    if (simState.lightIsOn) {
+                        if (!simState.counterSeenFirstON) {
+                            simState.counterSeenFirstON = true;
+                            simState.lightIsOn = false;
+                            logMsg += ` <span class="action-off">[领导者] 发现灯亮(首次)，关灯 (不计数)。</span>`;
+                        } else {
+                            simState.counterInternalCount++;
+                            simState.lightIsOn = false;
+                            logMsg += ` <span class="action-count">[领导者] 发现灯亮，计数+1 (${simState.counterInternalCount})，关灯。</span>`;
+                        }
+                    } else {
+                        logMsg += ` [领导者] 灯灭，无操作。`;
+                    }
+                } 
+                else if (prisoner.role === 'follower') {
+                    // "追随者" 扮演 策略二 的普通囚犯
+                    if (!simState.lightIsOn && prisoner.hasFlipped === 0) {
+                        simState.lightIsOn = true;
+                        prisoner.hasFlipped = 1; 
+                        logMsg += ` <span class="action-on">[追随者] 发现灯灭 (首次)，开灯。</span>`;
+                    } else {
+                        logMsg += ` [追随者] 无操作。`;
+                    }
+                }
+                return logMsg;
+            }
+
+
+            /**
+             * 6. 检查宣告
+             */
+            function checkDeclaration(prisoner) {
+                // 仅在计数阶段，且计数达到目标时
+                if (simState.simPhase === 'counting' && simState.counterInternalCount === simState.counterTarget) {
+                    simState.hasDeclared = true;
+                    pauseSimulation();
+                    
+                    let title, msg;
+                    // V3 失败检查 (略)
+                    if (simState.strategyVersion === 'v3') {
+                        let allFlipped = simState.prisoners.filter(p => p.role === 'normal').every(p => p.hasFlipped > 0);
+                        if (simState.actualCounters === 0) {
+                            return;
+                        } else if (simState.actualCounters > 1 && !allFlipped) {
+                            title = "宣告失败 (过早)";
+                            msg = `P${prisoner.id} 宣告胜利，但由于存在 ${simState.actualCounters} 个计数员，宣告过早！`;
+                        } else if (simState.actualCounters === 1 && allFlipped) {
+                            title = "宣告成功 (V3 奇迹!)";
+                            msg = `P${prisoner.id} 宣告胜利！奇迹般地选出了唯一计数员！`;
+                        } else {
+                             title = "宣告失败 (V3)";
+                             msg = `P${prisoner.id} 宣告，但状态存疑 (Counters: ${simState.actualCounters}, Flipped: ${!allFlipped ? 'No' : 'Yes'})`;
+                        }
+                    } else {
+                        // V1, V2, V4
+                        const leaderName = simState.strategyVersion === 'v4' ? '领导者' : '计数员';
+                        title = "宣告成功！";
+                        msg = `${leaderName} P${simState.counterId} (在第 ${simState.day} 天) 成功计数 ${simState.counterInternalCount}，宣告所有囚犯都已访问！`;
+                    }
+                    
+                    showEndModal(title, msg, `总天数: ${simState.day}`);
+                }
+                
+                // V3 检查僵局 (略)
+                if (simState.strategyVersion === 'v3' && !simState.hasDeclared && !simState.isV3Failed) {
+                    if (simState.actualCounters === 0 && simState.prisoners.filter(p => p.role === 'normal').length === (simState.numPrisoners)) {
+                         if (simState.prisoners.every(p => p.hasFlipped > 0 || p.role !== 'normal')) {
+                            simState.isV3Failed = true;
+                            pauseSimulation();
+                            showEndModal("模拟失败 (僵局)", 
+                                "所有普通囚犯都已开灯，但没有计数员被选出。灯将永远亮起。",
+                                `总天数: ${simState.day}`);
+                         }
+                    }
+                }
+            }
+            
+            /**
+             * 7. 显示结束模态
+             */
+            function showEndModal(title, message, stats) {
+                simOverTitle.textContent = title;
+                simOverMessage.textContent = message;
+                simOverStats.textContent = stats;
+                
+                if (title.includes("失败")) {
+                    simOverTitle.classList.add('text-red-400');
+                    simOverTitle.classList.remove('text-green-400');
+                } else {
+                    simOverTitle.classList.add('text-green-400');
+                    simOverTitle.classList.remove('text-red-400');
+                }
+                simOverModal.classList.add('visible');
+            }
+
+
+            // --- 渲染与UI更新 ---
+
+            /**
+             * 8. 统一更新所有UI (模拟区)
+             */
+            function updateAllUI(visiting = null) {
+                // 窗口 1
+                if (simState.strategyVersion === 'v4') {
+                    const phaseName = simState.simPhase === 'election' ? '选举' : '计数';
+                    dayIndicator.textContent = `第 ${simState.day} 天 (阶段: ${phaseName})`;
+                } else {
+                    dayIndicator.textContent = `第 ${simState.day} 天`;
+                }
+                
+                // 灯泡
+                lightbulbStatus.textContent = simState.lightIsOn ? 'ON' : 'OFF';
+                if (simState.lightIsOn) {
+                    lightbulb.classList.add('on');
+                    lightbulb.classList.remove('off');
+                } else {
+                    lightbulb.classList.add('off');
+                    lightbulb.classList.remove('on');
+                }
+
+                // 计数器状态
+                if (simState.strategyVersion === 'v4') {
+                    if (simState.simPhase === 'election') {
+                        counterLabel.textContent = '候选人状态';
+                        counterStatus.textContent = `${simState.actualCounters} / ${simState.numPrisoners}`;
+                        let visitingStatus = '';
+                        if (visiting && visiting.role === 'candidate') {
+                            visitingStatus = `(P${visiting.id} 存活: ${visiting.hasFlipped})`;
+                        }
+                        counterTargetDisplay.textContent = `(剩余候选人 ${visitingStatus})`;
+                    } else {
+                        counterLabel.textContent = `领导者 (P${simState.counterId}) 计数`;
+                        counterStatus.textContent = `${simState.counterInternalCount} / ${simState.counterTarget}`;
+                        counterTargetDisplay.textContent = `(目标 ${simState.counterTarget})`;
+                    }
+                } else if (simState.strategyVersion === 'v3') {
+                    counterLabel.textContent = '计数器状态';
+                    counterStatus.textContent = `${simState.counterInternalCount} / ${simState.counterTarget}`;
+                    counterTargetDisplay.textContent = `(目标 ${simState.counterTarget} | 当前计数员 ${simState.actualCounters} 名)`;
+                } else {
+                    counterLabel.textContent = `计数员 (P${simState.counterId}) 内部计数`;
+                    counterStatus.textContent = `${simState.counterInternalCount} / ${simState.counterTarget}`;
+                    counterTargetDisplay.textContent = `(目标 ${simState.counterTarget})`;
+                }
+            }
+            
+            /**
+             * 9. (窗口2) 渲染囚徒网格 (仅在初始化时)
+             */
+            function renderPrisonerGrid() {
+                prisonerGrid.innerHTML = '';
+                simState.prisoners.forEach(p => {
+                    const box = document.createElement('div');
+                    box.className = 'prisoner-box bg-gray-700';
+                    box.id = `pbox-${p.id}`;
+                    box.textContent = p.id;
+                    prisonerGrid.appendChild(box);
+                });
+            }
+
+            /**
+             * 10. (窗口2) 高亮访问者并更新状态
+             */
+            function highlightVisitingPrisoner(prisonerId) {
+                // 移除旧的高亮
+                const oldVisiting = prisonerGrid.querySelector('.visiting');
+                if (oldVisiting) {
+                    oldVisiting.classList.remove('visiting');
+                }
+                
+                let flippedCount = 0;
+                let followers = 0;
+                
+                // 更新所有格子的状态
+                simState.prisoners.forEach(p => {
+                    const box = document.getElementById(`pbox-${p.id}`);
+                    if (!box) return;
+
+                    box.classList.remove('bg-gray-600', 'bg-yellow-600', 'bg-blue-600', 'bg-red-600', 'bg-gray-700', 'bg-purple-500', 'bg-green-500');
+                    
+                    if (p.role === 'leader') {
+                        box.classList.add('bg-green-500');
+                    } else if (p.role === 'candidate') {
+                        box.classList.add('bg-purple-500');
+                    } else if (p.role === 'counter') {
+                        if (simState.strategyVersion === 'v3' && simState.actualCounters > 1) {
+                             box.classList.add('bg-red-600'); // V3 角色冲突
+                        } else {
+                             box.classList.add('bg-yellow-600');
+                        }
+                    } else if (p.role === 'follower') {
+                        followers++;
+                        if (p.hasFlipped > 0) {
+                            box.classList.add('bg-blue-600');
+                            flippedCount++;
+                        } else {
+                            box.classList.add('bg-gray-600');
+                        }
+                    } else if (p.role === 'normal') {
+                        if (p.hasFlipped > 0) {
+                            box.classList.add('bg-blue-600');
+                            flippedCount++;
+                        } else {
+                            box.classList.add('bg-gray-600');
+                        }
+                    } else {
+                         box.classList.add('bg-gray-700'); // 'undecided'
+                    }
+                });
+                
+                // 更新统计
+                if (simState.strategyVersion === 'v4') {
+                    if (simState.simPhase === 'election') {
+                        prisonerGridStats.textContent = `候选人 ${simState.actualCounters} 人 | 追随者 ${simState.numPrisoners - simState.actualCounters} 人`;
+                    } else {
+                        prisonerGridStats.textContent = `领导者 1 人 | 追随者 ${followers} 人 | 已开灯 ${flippedCount} 人`;
+                    }
+                } else if (simState.strategyVersion === 'v3') {
+                     prisonerGridStats.textContent = `普通 ${simState.numPrisoners - simState.actualCounters} 人 | 已开灯 ${flippedCount} 人 | 计数员 ${simState.actualCounters} 人`;
+                } else {
+                     prisonerGridStats.textContent = `普通 ${simState.numPrisoners - 1} 人 | 已开灯 ${flippedCount} 人 | 计数员 1 人`;
+                }
+
+                // 添加新的高亮
+                const newVisiting = document.getElementById(`pbox-${prisonerId}`);
+                if (newVisiting) {
+                    newVisiting.classList.add('visiting');
+                }
+            }
+
+
+            /**
+             * 11. (窗口3) 记录日志
+             */
+            function log(message) {
+                const p = document.createElement('p');
+                p.innerHTML = message;
+                logContent.appendChild(p);
+                
+                logContent.scrollTop = logContent.scrollHeight;
+                
+                if (logContent.children.length > 200) {
+                    logContent.removeChild(logContent.children[0]);
+                }
+            }
+
+            /**
+             * 12. (窗口4) 渲染分析
+             */
+            function renderAnalysis() {
+                // 隐藏所有
+                analysisV1.style.display = 'none';
+                analysisV2.style.display = 'none';
+                analysisV3.style.display = 'none';
+                analysisV4.style.display = 'none';
+                
+                // 显示对应的
+                if (simState.strategyVersion === 'v1') {
+                    analysisV1.style.display = 'block';
+                } else if (simState.strategyVersion === 'v2') {
+                    analysisV2.style.display = 'block';
+                } else if (simState.strategyVersion === 'v3') {
+                    analysisV3.style.display = 'block';
+                } else if (simState.strategyVersion === 'v4') {
+                    analysisV4.style.display = 'block';
+                }
+            }
+
+            // --- 初始化 ---
+            // (页面加载时自动显示设置)
+        });
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>逻辑门的艺术 (v5.1)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* --- 核心样式 (v4.0 继承) --- */
+        body {
+            font-family: 'Poppins', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        .chip {
+            width: 44px; height: 44px; border-radius: 50%;
+            cursor: grab; transition: all 0.2s ease-in-out;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+            border: 3px solid transparent; display: flex;
+            align-items: center; justify-content: center;
+            font-weight: 600; font-size: 1.2em;
+            color: rgba(255,255,255,0.9);
+            user-select: none;
+            flex-shrink: 0;
+        }
+        .chip:active { cursor: grabbing; }
+        .chip.dragging { opacity: 0.3; }
+
+        @media (max-width: 640px) {
+            .chip { width: 36px; height: 36px; font-size: 1.0em; }
+        }
+        
+        /* --- v5.0: 窗口固定尺寸和滚动条优化 (Req 1 & 2) --- */
+
+        /* 窗口 1: 构建区 */
+        #chip-toolbox {
+            display: flex; flex-wrap: wrap; gap: 12px;
+            padding: 12px; background-color: #1f2937;
+            border-radius: 8px; border: 2px dashed #374151;
+            max-height: 160px;
+            overflow-y: auto; 
+        }
+        #build-area {
+            position: relative;
+            display: flex; flex-wrap: wrap; gap: 10px;
+            padding: 16px; min-height: 120px;
+            background-color: #111827; border-radius: 8px;
+            border: 2px dashed #4b5563; transition: border-color 0.2s;
+            max-height: 240px; 
+            overflow-y: auto; 
+        }
+        #build-area.drop-hover { border-color: #facc15; }
+        
+        /* 窗口 2: 真值表 */
+        #truth-table-container {
+            max-height: 450px; /* 固定高度 */
+            overflow-y: auto;
+            /* overflow-x-auto 在元素 style 上设置，这里保留 y 轴 */
+        }
+
+        /* 窗口 3: 概念解释 */
+        #explanation-content {
+            max-height: 400px; /* 匹配教程窗口高度 */
+            overflow-y: auto;
+        }
+
+        /* 窗口 4: 教程对话 */
+        #tutorial-content {
+            /* 移除 md:max-h-full，固定高度 */
+            max-height: 400px; 
+            overflow-y: auto; 
+            display: flex; flex-direction: column;
+        }
+
+
+        /* 插入标记 / 垃圾桶 / 教程高亮 / 真值表表格 (不变) */
+        .drop-marker {
+            position: absolute; width: 4px; height: 44px;
+            background-color: #facc15; border-radius: 2px;
+            box-shadow: 0 0 10px #facc15;
+            transition: all 0.1s ease-out;
+            pointer-events: none;
+        }
+        #trash-area {
+            margin-top: 16px; padding: 20px; border-radius: 8px;
+            border: 2px dashed #4b5563; text-align: center;
+            color: #6b7280; transition: all 0.2s ease-in-out;
+        }
+        #trash-area.drop-hover {
+            border-color: #f87171; background-color: rgba(248, 113, 113, 0.1);
+            color: #f87171; transform: scale(1.02);
+        }
+        .tutorial-highlight {
+            animation: pulse 1.5s infinite; border-color: #facc15;
+        }
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 15px rgba(250, 204, 21, 0.4); }
+            50% { box-shadow: 0 0 25px rgba(250, 204, 21, 0.8); }
+        }
+        #truth-table {
+            width: 100%; border-collapse: collapse;
+            font-family: "Courier New", Courier, monospace;
+        }
+        #truth-table th, #truth-table td {
+            border: 1px solid #4b5563; padding: 8px;
+            text-align: center;
+        }
+        .dialogue-line {
+            padding: 10px 14px; border-radius: 12px;
+            margin-bottom: 8px; max-width: 90%;
+            line-height: 1.6;
+        }
+        #tutorial-content .dialogue-wise {
+            background-color: #374151; color: #d1d5db;
+            align-self: flex-start;
+        }
+        #tutorial-content .dialogue-player {
+            background-color: #1d4ed8; color: #dbeafe;
+            align-self: flex-end; text-align: right;
+        }
+        #tutorial-content .dialogue-sprite {
+            font-size: 1.5rem; margin-right: 8px;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-300 flex flex-col items-center justify-center min-h-screen p-4">
+
+    <audio id="bgm-dialogue" src="https://soundimage.org/wp-content/uploads/2014/04/Puzzle-Game.mp3" loop></audio>
+    <audio id="bgm-action" src="https://soundimage.org/wp-content/uploads/2017/11/Bounce-Light.mp3" loop></audio>
+
+    <div id="game-main" class="w-full max-w-6xl mx-auto hidden">
+        <h1 class="text-3xl md:text-4xl font-bold text-yellow-400 text-center mb-6">逻辑的艺术 (v5.1)</h1>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            
+            <div id="window-gameplay" class="bg-gray-800 rounded-2xl shadow-2xl p-6 space-y-4 md:row-span-2 order-1">
+                <h3 class="text-2xl font-bold text-yellow-400 border-b border-gray-700 pb-3">窗口 1: 逻辑构建区</h3>
+                
+                <label class="block text-sm font-medium text-gray-400">工具箱 (拖拽到下方)</label>
+                <div id="chip-toolbox">
+                    </div>
+
+                <label class="block text-sm font-medium text-gray-400">构建台 (可拖拽排序)</label>
+                <div id="build-area">
+                    </div>
+
+                <div id="trash-area">
+                    <span class="trash-icon">🗑️</span>
+                    <div>拖拽到此处删除</div>
+                </div>
+                
+                <div class="game-controls pt-4 space-y-3">
+                    <p id="build-error" class="text-center text-red-500 h-6"></p>
+                    <button id="reset-btn" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-4 rounded-lg transition duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1">
+                        重置构建台
+                    </button>
+                    <button id="new-game-btn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1">
+                        返回设置
+                    </button>
+                </div>
+            </div>
+
+            <div id="window-visualization" class="bg-gray-800 rounded-2xl shadow-2xl p-6 order-2">
+                <h3 class="text-2xl font-bold text-yellow-400 border-b border-gray-700 pb-3">窗口 2: 真值表可视化 (1=真, 0=假)</h3>
+                <div id="truth-table-container" class="mt-4 overflow-x-auto">
+                    </div>
+            </div>
+            
+            <div id="window-explanation" class="bg-gray-800 rounded-2xl shadow-2xl p-6 order-3 hidden">
+                <h3 class="text-2xl font-bold text-yellow-400 border-b border-gray-700 pb-3">窗口 3: 概念解释</h3>
+                <div id="explanation-content" class="mt-4 space-y-3 text-gray-300 leading-relaxed">
+                </div>
+            </div>
+
+            <div id="window-tutorial" class="bg-gray-800 rounded-2xl shadow-2xl p-6 order-4 hidden">
+                <h3 id="window-4-title" class="text-2xl font-bold text-yellow-400 border-b border-gray-700 pb-3">窗口 4: 教程 / 状态</h3>
+                
+                <div id="player-status" class="hidden mt-4 space-y-4 text-center">
+                    <div id="player-sprite" class="my-4 text-6xl">🧙</div>
+                    <p class="font-semibold text-lg">当前表达式:</p>
+                    <code id="current-expression-text" class="block bg-gray-900 p-3 rounded-lg text-yellow-300 font-mono text-lg min-h-[50px]"></code>
+                </div>
+
+                <div id="tutorial-content" class="hidden mt-4 space-y-3 text-gray-300 leading-relaxed">
+                </div>
+                
+                <button id="next-tutorial-btn" class="hidden w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300 mt-4">
+                    下一步
+                </button>
+                <button id="finish-tutorial-btn" class="hidden w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300 mt-4">
+                    完成教程 (进入自由模式)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="game-setup-modal" class="modal-backdrop visible">
+        <div class="modal-content bg-gray-700 rounded-2xl shadow-2xl p-8 max-w-md w-full space-y-4">
+            <h2 class="text-2xl font-bold mb-4 text-yellow-400 text-center">逻辑探险设置</h2>
+            
+            <div class="text-left">
+                <label for="game-mode" class="block mb-2 text-sm font-medium text-gray-300">1. 选择模式:</label>
+                <select id="game-mode" class="bg-gray-600 border border-gray-500 text-white text-sm rounded-lg focus:ring-yellow-500 focus:border-yellow-500 block w-full p-2.5">
+                    <option value="tutorial">教学模式 (推荐)</option>
+                    <option value="free">自由探索</option>
+                </select>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-4">
+                <div class="text-left">
+                    <label for="num-vars" class="block mb-2 text-sm font-medium text-gray-300">2. 变元数 (A-Z):</label>
+                    <input type="number" id="num-vars" class="bg-gray-600 border border-gray-500 text-white text-sm rounded-lg focus:ring-yellow-500 focus:border-yellow-500 block w-full p-2.5" value="2" min="1" max="26">
+                </div>
+                <div class="text-left">
+                    <label for="player-sprite-select" class="block mb-2 text-sm font-medium text-gray-300">3. 玩家精灵:</label>
+                    <select id="player-sprite-select" class="bg-gray-600 border border-gray-500 text-white text-sm rounded-lg focus:ring-yellow-500 focus:border-yellow-500 block w-full p-2.5">
+                        <option value="🧙">法师 🧙</option>
+                        <option value="🤖">机器人 🤖</option>
+                        <option value="👽">外星人 👽</option>
+                        <option value="🕵️">侦探 🕵️</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="pt-4">
+                <button id="start-game-btn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-lg transition duration-300">开始探险</button>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            // --- 全局游戏状态 ---
+            let gameState = {
+                mode: 'tutorial', 
+                numVars: 2,  
+                playerSprite: '🧙',
+                currentExpression: [], 
+                tutorialStep: 0,
+                tutorialDialogueSubStep: 0,
+                expectedExpression: [],
+                wiseSprite: '🦉',
+            };
+            
+            // --- 联结词定义 ---
+            const operators = {
+                '¬': { id: 'op-not', arity: 1, name: '否定 (NOT)', color: 'bg-red-500', precedence: 4, assoc: 'right' },
+                '∧': { id: 'op-and', arity: 2, name: '合取 (AND)', color: 'bg-green-600', precedence: 3, assoc: 'left' },
+                '∨': { id: 'op-or', arity: 2, name: '析取 (OR)', color: 'bg-blue-500', precedence: 2, assoc: 'left' },
+                '⊕': { id: 'op-xor', arity: 2, name: '异或 (XOR)', color: 'bg-yellow-500', precedence: 2, assoc: 'left' },
+                '→': { id: 'op-imp', arity: 2, name: '蕴含 (IMPLIES)', color: 'bg-violet-500', precedence: 1, assoc: 'left' }
+            };
+            const parentheses = [
+                { id: 'paren-open', value: '(', type: 'paren', color: 'bg-gray-500' },
+                { id: 'paren-close', value: ')', type: 'paren', color: 'bg-gray-500' },
+            ];
+            
+            // --- 解释文本 ---
+            const explanations = {
+                '¬': `<p class="p-3 rounded-md bg-red-900/50 text-red-300 font-semibold"><strong>否定 (NOT)</strong></p><p>也叫 "非"，符号是 <strong>¬</strong>。</p><p><strong>翻转</strong>一个值的真假。 (¬1 = 0, ¬0 = 1)</p>`, // 文本修改
+                '∧': `<p class="p-3 rounded-md bg-green-900/50 text-green-300 font-semibold"><strong>合取 (AND)</strong></p><p>也叫 "与"，符号是 <strong>∧</strong>。</p><p>只有当 P 和 Q <strong>两者都为 1</strong> (真) 时，结果才为 1。</p>`, // 文本修改
+                '∨': `<p class="p-3 rounded-md bg-blue-900/50 text-blue-300 font-semibold"><strong>析取 (OR)</strong></p><p>也叫 "或"，符号是 <strong>∨</strong>。</p><p>只要 P 和 Q 中 <strong>至少有一个为 1</strong> (真) 时，结果就为 1。</p>`, // 文本修改
+                '→': `<p class="p-3 rounded-md bg-violet-900/50 text-violet-300 font-semibold"><strong>蕴含 (IMPLIES)</strong></p><p>也叫 "条件"，符号是 <strong>→</strong>。</p><p><strong>只有当 P 为 1 (真)，而 Q 为 0 (假)时，结果才为 0</strong>。其他情况都为 1。</p>`, // 文本修改
+                '⊕': `<p class="p-3 rounded-md bg-yellow-900/50 text-yellow-300 font-semibold"><strong>异或 (XOR)</strong></p><p>也叫 "Exclusive OR"，符号是 <strong>⊕</strong>。</p><p>只有当 P 和 Q <strong>一个是 1，一个是 0</strong> 时，结果才为 1。</p><p class="mt-2 p-2 bg-gray-900 rounded"><strong>典故：</strong> “鱼与熊掌不可得兼”。</p>`, // 文本修改
+                '(': `<p class="p-3 rounded-md bg-gray-600/50 text-gray-300 font-semibold"><strong>左括号</strong></p><p>用于控制运算的优先级。括号内的表达式会最先被计算。</p>`,
+                ')': `<p class="p-3 rounded-md bg-gray-600/50 text-gray-300 font-semibold"><strong>右括号</strong></p><p>用于闭合一个表达式。</p>`,
+            };
+            
+            // --- 教程脚本 ---
+            const tutorialScript = [
+                 { // 0. 欢迎
+                    music: 'dialogue',
+                    dialogue: [
+                        { s: 'wise', t: `欢迎来到逻辑门，${gameState.playerSprite}！你准备好了吗？` },
+                        { s: 'player', t: '我准备好了，${gameState.wiseSprite}智者！' },
+                        { s: 'wise', t: '好。世事无常，祸兮福所依，福兮祸所伏。让我们来认识“否定”。' },
+                        { s: 'wise', t: '它就像一个反转门，把“1”变成“0”，把“0”变成“1”。<div class="tutorial-image">🔄</div>' }, // 文本修改
+                    ],
+                    action: { type: 'test', expression: ['¬', 'A'] }
+                },
+                { // 1. AND
+                    music: 'dialogue',
+                    dialogue: [
+                        { s: 'wise', t: '干得漂亮！现在，看见上边的表格了吗？' },
+                        { s: 'player', t: '我看到了，那些 0 和 1 都代表什么？' },
+                        { s: 'wise', t: '问得好。这是“二进制”。人类有十只手指，使用十进制很自然。' },
+                        { s: 'wise', t: '想象一个“二叉星人”👽，他们只有两只“手指”。' },
+                        { s: 'player', t: '看样子他们使用电脑打字一定很费劲！' },
+                        { s: 'wise', t: '确实。他们吃东西更困难，使用不了筷子。必须用 *两个手指一块* 蘸着才能吃到东西。' },
+                        { s: 'wise', t: '这可以用“合取” (AND ∧) 来理解：<br>手指1(1) ∧ 手指2(1) = 有蜂蜜吃(1) <div class="tutorial-image">🍯</div>' }, // 文本修改
+                        { s: 'wise', t: '如果只用一只手指，就吃不到。' },
+                    ],
+                    action: { type: 'test', expression: ['A', '∧', 'B'] }
+                },
+                { // 2. OR
+                    music: 'dialogue',
+                    dialogue: [
+                        { s: 'wise', t: '你学的很快！二叉星人喝水比吃饭容易点。' },
+                        { s: 'wise', t: '他们的“手指”就是吸管哦，有 *一个* 手指就能喝到水。<div class="tutorial-image">💧</div>' },
+                        { s: 'wise', t: '这可以用“析取” (OR ∨) 来理解。' },
+                        { s: 'player', t: '哇，真是神奇的技能，我已经迫不及待地要见识见识了！' },
+                    ],
+                    action: { type: 'test', expression: ['A', '∨', 'B'] }
+                },
+                { // 3. IMPLIES
+                    music: 'dialogue',
+                    dialogue: [
+                        { s: 'wise', t: '如果有什么能让二叉星人心动，那么就是“蕴含” (→) 了。<div class="tutorial-image">🧠</div>' },
+                        { s: 'wise', t: '二叉星人的知识就是“如果...那么...”发展起来的。' },
+                        { s: 'wise', t: '“如果”天下雨(1)，“那么”地面湿(1)。<br>“如果”天下雨(1)，“那么”地面*没*湿(0) -> 这是*谎言*(0)。' }, // 文本修改
+                        { s: 'player', t: '我准备好了！' },
+                    ],
+                    action: { type: 'test', expression: ['A', '→', 'B'] }
+                },
+                { // 4. XOR
+                    music: 'dialogue',
+                    dialogue: [
+                        { s: 'wise', t: '这是最后的试炼了：“异或” (⊕)。<div class="tutorial-image">🤷‍♂️</div>' },
+                        { s: 'wise', t: '二叉星人的关节和神经不太协调哦。他们只能举起 *一只手*。另一只手就举不起来了。' },
+                        { s: 'wise', t: '左手(1) ⊕ 右手(0) = 合法(1)<br>左手(0) ⊕ 右手(1) = 合法(1)<br>两手都举(1) ⊕ 两手都放(0) = *非法*(0)' }, // 文本修改
+                        { s: 'player', t: '哈哈，与其说一只手指，不如说一只手，反正我看也没什么区别了！' },
+                    ],
+                    action: { type: 'test', expression: ['A', '⊕', 'B'] }
+                },
+                { // 5. 结束
+                    music: 'dialogue',
+                    dialogue: [
+                        { s: 'wise', t: '恭喜你，你已经完成学习了！' },
+                        { s: 'wise', t: '快去自由模式实验更多可能，尝试用二叉星人的语言书写吧。别忘了用括号！' },
+                        { s: 'player', t: '谢谢，希望能收到他们的回信！' },
+                    ],
+                    action: { type: 'wait_finish' }
+                }
+            ];
+
+            // --- DOM 元素引用 ---
+            const gameMain = document.getElementById('game-main');
+            const gameSetupModal = document.getElementById('game-setup-modal');
+            const gameModeSelect = document.getElementById('game-mode');
+            const numVarsInput = document.getElementById('num-vars');
+            const playerSpriteSelect = document.getElementById('player-sprite-select');
+            const startGameBtn = document.getElementById('start-game-btn');
+            const chipToolbox = document.getElementById('chip-toolbox');
+            const buildArea = document.getElementById('build-area');
+            const trashArea = document.getElementById('trash-area');
+            const resetBtn = document.getElementById('reset-btn');
+            const newGameBtn = document.getElementById('new-game-btn');
+            const truthTableContainer = document.getElementById('truth-table-container');
+            const explanationContent = document.getElementById('explanation-content');
+            const tutorialWindow = document.getElementById('window-tutorial');
+            const window4Title = document.getElementById('window-4-title');
+            const playerStatus = document.getElementById('player-status');
+            const playerSprite = document.getElementById('player-sprite');
+            const currentExpressionText = document.getElementById('current-expression-text');
+            const tutorialContent = document.getElementById('tutorial-content');
+            const nextTutorialBtn = document.getElementById('next-tutorial-btn');
+            const finishTutorialBtn = document.getElementById('finish-tutorial-btn');
+            const bgmDialogue = document.getElementById('bgm-dialogue');
+            const bgmAction = document.getElementById('bgm-action');
+            
+            // --- 拖拽状态 ---
+            let dragContext = {
+                element: null, source: null, index: -1, data: null
+            };
+            let dropMarker = document.createElement('div');
+            dropMarker.className = 'drop-marker';
+
+            // --- 事件监听 (v5.0 不变) ---
+            startGameBtn.addEventListener('click', () => initializeGame(null));
+            newGameBtn.addEventListener('click', () => {
+                playMusic('stop');
+                gameMain.classList.add('hidden');
+                gameSetupModal.classList.add('visible');
+            });
+            resetBtn.addEventListener('click', () => {
+                resetBuilder();
+                updateAndRenderAll();
+            });
+            nextTutorialBtn.addEventListener('click', runNextTutorialStep);
+            finishTutorialBtn.addEventListener('click', () => {
+                playMusic('stop');
+                initializeGame('free');
+            });
+            chipToolbox.addEventListener('dragstart', onDragStart);
+            buildArea.addEventListener('dragstart', onDragStart);
+            document.addEventListener('dragend', onDragEnd);
+            buildArea.addEventListener('dragover', (e) => {
+                e.preventDefault(); 
+                e.dataTransfer.dropEffect = 'move';
+                buildArea.classList.add('drop-hover');
+                const targetIndex = getDragTargetIndex(buildArea, e.clientX, e.clientY);
+                placeDropMarker(buildArea, targetIndex);
+            });
+            buildArea.addEventListener('dragleave', () => {
+                buildArea.classList.remove('drop-hover');
+                if (dropMarker.parentNode) {
+                    dropMarker.parentNode.removeChild(dropMarker);
+                }
+            });
+            buildArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                buildArea.classList.remove('drop-hover');
+                if (dropMarker.parentNode) {
+                    dropMarker.parentNode.removeChild(dropMarker);
+                }
+                if (!dragContext.data) return;
+
+                const chipData = dragContext.data;
+                const newIndex = getDragTargetIndex(buildArea, e.clientX, e.clientY);
+
+                if (dragContext.source === 'buildArea') {
+                    const oldIndex = dragContext.index;
+                    const [movedChip] = gameState.currentExpression.splice(oldIndex, 1);
+                    const adjustedNewIndex = (oldIndex < newIndex) ? newIndex - 1 : newIndex;
+                    gameState.currentExpression.splice(adjustedNewIndex, 0, movedChip);
+
+                } else {
+                    gameState.currentExpression.splice(newIndex, 0, chipData);
+                }
+                updateAndRenderAll();
+            });
+            trashArea.addEventListener('dragover', (e) => {
+                if (dragContext.source === 'buildArea') {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                    trashArea.classList.add('drop-hover');
+                }
+            });
+            trashArea.addEventListener('dragleave', () => {
+                trashArea.classList.remove('drop-hover');
+            });
+            trashArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                trashArea.classList.remove('drop-hover');
+                if (dragContext.source === 'buildArea') {
+                    gameState.currentExpression.splice(dragContext.index, 1);
+                    updateAndRenderAll();
+                }
+            });
+
+
+            // --- 核心逻辑函数 (v5.0 继承) ---
+
+            function initializeGame(startMode = null) {
+                gameState.mode = startMode || gameModeSelect.value;
+                gameState.numVars = parseInt(numVarsInput.value, 10);
+                gameState.playerSprite = playerSpriteSelect.value;
+                
+                resetBuilder();
+                setupToolbox();
+
+                nextTutorialBtn.classList.add('hidden');
+                finishTutorialBtn.classList.add('hidden');
+
+                if (gameState.mode === 'tutorial') {
+                    tutorialWindow.classList.remove('hidden');
+                    window4Title.textContent = "跟随智者探索神奇的二叉星人的二叉语言";
+                    tutorialContent.classList.remove('hidden');
+                    tutorialContent.innerHTML = '';
+                    playerStatus.classList.add('hidden');
+                    
+                    gameState.tutorialStep = 0;
+                    gameState.tutorialDialogueSubStep = 0;
+                    runNextTutorialStep();
+                    
+                } else { // 自由模式
+                    tutorialWindow.classList.remove('hidden');
+                    window4Title.textContent = "窗口 4: 玩家状态";
+                    tutorialContent.classList.add('hidden');
+                    playerStatus.classList.remove('hidden');
+                    
+                    playerSprite.textContent = gameState.playerSprite;
+                    playMusic('action');
+                }
+                
+                updateAndRenderAll();
+                gameSetupModal.classList.remove('visible');
+                gameMain.classList.remove('hidden');
+            }
+            
+            function setupToolbox() {
+                chipToolbox.innerHTML = '';
+                for(let i=0; i < gameState.numVars; i++) {
+                    const v = String.fromCharCode(65 + i);
+                    const chip = createChipDOM(`var-${v}`, v, 'var', 'bg-sky-500', 'toolbox');
+                    chipToolbox.appendChild(chip);
+                }
+                for (const opVal in operators) {
+                    const op = operators[opVal];
+                    const chip = createChipDOM(op.id, opVal, 'op', op.color, 'toolbox');
+                    chipToolbox.appendChild(chip);
+                }
+                parentheses.forEach(p => {
+                    const chip = createChipDOM(p.id, p.value, p.type, p.color, 'toolbox');
+                    chipToolbox.appendChild(chip);
+                });
+            }
+            
+            function createChipDOM(id, value, type, color, source, index = -1) {
+                const chip = document.createElement('div');
+                chip.id = id;
+                chip.className = `chip ${color}`;
+                chip.textContent = value;
+                chip.draggable = true;
+                chip.dataset.value = value;
+                chip.dataset.type = type;
+                chip.dataset.source = source;
+                if (index > -1) {
+                    chip.dataset.index = index;
+                }
+                return chip;
+            }
+            
+            function renderBuildArea() {
+                buildArea.innerHTML = ''; 
+                gameState.currentExpression.forEach((chipData, index) => {
+                    let color = 'bg-gray-400';
+                    if (chipData.type === 'var') color = 'bg-sky-500';
+                    if (chipData.type === 'op') color = chipData.op.color;
+                    if (chipData.type === 'paren') color = 'bg-gray-500';
+                    
+                    const chip = createChipDOM(
+                        `expr-${index}`, 
+                        chipData.value, 
+                        chipData.type, 
+                        color, 
+                        'buildArea', 
+                        index
+                    );
+                    buildArea.appendChild(chip);
+                });
+            }
+            
+            function updateAndRenderAll() {
+                renderBuildArea();
+                updateCurrentExpressionText();
+                renderTruthTable();
+                
+                if (gameState.mode === 'tutorial') {
+                    checkTutorialStep();
+                }
+            }
+            
+            function runNextTutorialStep() {
+                if (gameState.tutorialStep >= tutorialScript.length) return;
+                
+                const step = tutorialScript[gameState.tutorialStep];
+                
+                document.querySelectorAll('.tutorial-highlight').forEach(el => {
+                    el.classList.remove('tutorial-highlight');
+                });
+                
+                playMusic(step.music || 'dialogue');
+                
+                if (step.dialogue && gameState.tutorialDialogueSubStep < step.dialogue.length) {
+                    const line = step.dialogue[gameState.tutorialDialogueSubStep];
+                    let text = line.t.replace('${gameState.playerSprite}', gameState.playerSprite)
+                                   .replace('${gameState.wiseSprite}', gameState.wiseSprite);
+                    
+                    const lineDiv = document.createElement('div');
+                    lineDiv.className = `dialogue-line ${line.s === 'wise' ? 'dialogue-wise' : 'dialogue-player'}`;
+                    const spriteSpan = document.createElement('span');
+                    spriteSpan.className = 'dialogue-sprite';
+                    spriteSpan.textContent = line.s === 'wise' ? gameState.wiseSprite : gameState.playerSprite;
+                    const textSpan = document.createElement('span');
+                    textSpan.innerHTML = text;
+                    if (line.s === 'wise') {
+                        lineDiv.appendChild(spriteSpan); lineDiv.appendChild(textSpan);
+                    } else {
+                        lineDiv.appendChild(textSpan); lineDiv.appendChild(spriteSpan);
+                    }
+                    tutorialContent.appendChild(lineDiv);
+                    
+                    gameState.tutorialDialogueSubStep++;
+                    nextTutorialBtn.classList.remove('hidden');
+                    nextTutorialBtn.textContent = "继续...";
+
+                    // v5.0 (Req 3): 检查是否是对话块的最后一行，且接下来是测试
+                    if (gameState.tutorialDialogueSubStep === step.dialogue.length && step.action.type === 'test') {
+                        const fixedLineDiv = document.createElement('div');
+                        fixedLineDiv.className = `dialogue-line dialogue-wise`;
+                        // 智者的固定对话
+                        fixedLineDiv.innerHTML = `<span class="dialogue-sprite">${gameState.wiseSprite}</span><span>请在构建台尝试尝试！</span>`;
+                        tutorialContent.appendChild(fixedLineDiv);
+                        // 滚动到最底部，确保新对话可见
+                        tutorialContent.scrollTop = tutorialContent.scrollHeight;
+                    }
+                    
+                } else if (step.action.type === 'test') {
+                    // 对话已全部展示 (包括固定的那句)，进入测试
+                    playMusic('action');
+                    nextTutorialBtn.classList.add('hidden');
+                    resetBuilder();
+                    
+                    gameState.expectedExpression = step.action.expression;
+                    updateAndRenderAll();
+                    highlightNextTutorialChip();
+                    
+                } else if (step.action.type === 'wait_finish') { 
+                    // 最终结束对话
+                    playMusic('dialogue');
+                    nextTutorialBtn.classList.add('hidden');
+                    finishTutorialBtn.classList.remove('hidden');
+                }
+            }
+            
+            function checkTutorialStep() {
+                if (gameState.mode !== 'tutorial' || !gameState.expectedExpression.length) return;
+                
+                const current = gameState.currentExpression.map(t => t.value);
+                
+                if (current.join('') === gameState.expectedExpression.join('')) {
+                    gameState.tutorialStep++;
+                    gameState.tutorialDialogueSubStep = 0;
+                    gameState.expectedExpression = [];
+                    
+                    setTimeout(runNextTutorialStep, 1000);
+                } else {
+                    highlightNextTutorialChip();
+                }
+            }
+            
+            function highlightNextTutorialChip() {
+                 document.querySelectorAll('.tutorial-highlight').forEach(el => {
+                    el.classList.remove('tutorial-highlight');
+                });
+                const nextVal = gameState.expectedExpression[gameState.currentExpression.length];
+                if (nextVal) {
+                    const chipToHighlight = document.querySelector(`#chip-toolbox [data-value="${nextVal}"]`);
+                    if (chipToHighlight) {
+                        chipToHighlight.classList.add('tutorial-highlight');
+                    }
+                }
+            }
+
+            function resetBuilder() {
+                gameState.currentExpression = [];
+            }
+            
+            function updateCurrentExpressionText() {
+                const text = gameState.currentExpression.map(t => t.value).join(' ');
+                currentExpressionText.textContent = text || '(空)';
+            }
+            
+            /**
+             * 渲染真值表 (v5.1: T/F -> 1/0)
+             */
+            function renderTruthTable() {
+                const expression = [...gameState.currentExpression];
+                const usedVars = [...new Set(expression.filter(t => t.type === 'var').map(t => t.value))].sort();
+                const numVars = usedVars.length;
+                const baseVars = usedVars;
+                
+                if (expression.length === 0) {
+                    truthTableContainer.innerHTML = '<p class="text-gray-500">请在左侧构建一个逻辑表达式...</p>';
+                    return;
+                }
+                if (numVars === 0) {
+                    truthTableContainer.innerHTML = '<p class="text-gray-500">请添加变元 (如 A, B) 到构建台。</p>';
+                    return;
+                }
+
+                const numRows = Math.pow(2, numVars);
+                let baseRows = [];
+                for (let i = 0; i < numRows; i++) {
+                    let row = {};
+                    let binary = (numRows - 1 - i).toString(2).padStart(numVars, '0');
+                    for (let j = 0; j < numVars; j++) {
+                        row[baseVars[j]] = binary[j] === '1';
+                    }
+                    baseRows.push(row);
+                }
+                
+                let headers = [...baseVars];
+                let subExpressions = getAllSubExpressions(expression);
+                let lastOp = null;
+                let valueRows = baseRows.map(r => ({...r})); 
+                let finalHeader = '';
+                let error = null;
+
+                try {
+                    for (const subExpr of subExpressions) {
+                        const headerName = subExpr.map(t => t.value).join(' ');
+                        if (headers.includes(headerName)) continue;
+                        headers.push(headerName);
+                        finalHeader = headerName;
+                        
+                        for (let i = subExpr.length - 1; i >= 0; i--) {
+                            if (subExpr[i].type === 'op') {
+                                lastOp = subExpr[i].value;
+                                break;
+                            }
+                        }
+
+                        const rpnQueue = parseToRPN(subExpr);
+                        
+                        valueRows.forEach(row => {
+                            row[headerName] = evaluateRPN(rpnQueue, row);
+                        });
+                    }
+                } catch (e) {
+                     error = e.message;
+                }
+                
+                let html = `<table id="truth-table"><tr>`;
+                headers.forEach(h => { html += `<th>${h}</th>`; });
+                html += `</tr>`;
+                
+                valueRows.forEach(row => {
+                    html += `<tr>`;
+                    headers.forEach((h, index) => {
+                        const val = row[h];
+                        
+                        // --- v5.1 核心修改: T/F 替换为 1/0 ---
+                        const text = (val === true) ? '1' : (val === false) ? '0' : '?';
+                        const css = (val === true) ? 'truth-true' : 'truth-false';
+                        // ----------------------------------------
+                        
+                        let colClass = '';
+                        if (index >= numVars) {
+                            if (h === finalHeader && !error) {
+                                colClass = (lastOp === '⊕') ? 'xor-column' : 'final-column';
+                            } else {
+                                colClass = 'sub-expr-column';
+                            }
+                        }
+                        
+                        html += `<td class="${css} ${colClass}">${text}</td>`;
+                    });
+                    html += `</tr>`;
+                });
+                
+                html += `</table>`;
+                if (error) {
+                    html += `<p class="mt-4 text-red-400">语法错误: ${error} (请检查括号或运算符)</p>`;
+                }
+                truthTableContainer.innerHTML = html;
+            }
+            
+            // --- 调度场算法和求值器 (v4.0 不变) ---
+            function parseToRPN(tokens) {
+                let outputQueue = [];
+                let operatorStack = [];
+                for (const token of tokens) {
+                    if (token.type === 'var') {
+                        outputQueue.push(token);
+                    } else if (token.type === 'op') {
+                        while (operatorStack.length > 0) {
+                            const top = operatorStack[operatorStack.length - 1];
+                            if (top.type !== 'op') break;
+                            const o1 = token.op;
+                            const o2 = top.op;
+                            if ((o1.assoc === 'left' && o1.precedence <= o2.precedence) ||
+                                (o1.assoc === 'right' && o1.precedence < o2.precedence)) {
+                                outputQueue.push(operatorStack.pop());
+                            } else {
+                                break;
+                            }
+                        }
+                        operatorStack.push(token);
+                    } else if (token.value === '(') {
+                        operatorStack.push(token);
+                    } else if (token.value === ')') {
+                        while (operatorStack.length > 0 && operatorStack[operatorStack.length - 1].value !== '(') {
+                            outputQueue.push(operatorStack.pop());
+                        }
+                        if (operatorStack.length === 0) throw new Error("括号不匹配");
+                        operatorStack.pop();
+                    }
+                }
+                while (operatorStack.length > 0) {
+                    const op = operatorStack.pop();
+                    if (op.value === '(') throw new Error("括号不匹配");
+                    outputQueue.push(op);
+                }
+                return outputQueue;
+            }
+            function evaluateRPN(rpnQueue, rowValues) {
+                let stack = [];
+                for (const token of rpnQueue) {
+                    if (token.type === 'var') {
+                        const val = rowValues[token.value];
+                        if (val === undefined) throw new Error(`未定义的变元 ${token.value}`);
+                        stack.push(val);
+                    } else if (token.type === 'op') {
+                        if (token.op.arity === 1) {
+                            if (stack.length < 1) throw new Error("一元运算缺少操作数");
+                            let a = stack.pop();
+                            stack.push(evaluate(token.value, a));
+                        } else if (token.op.arity === 2) {
+                            if (stack.length < 2) throw new Error("二元运算缺少操作数");
+                            let b = stack.pop();
+                            let a = stack.pop();
+                            stack.push(evaluate(token.value, a, b));
+                        }
+                    }
+                }
+                if (stack.length !== 1) throw new Error("表达式无效");
+                return stack[0];
+            }
+            function getAllSubExpressions(tokens) {
+                let expressions = [];
+                let parenStack = [];
+                for (let i = 0; i < tokens.length; i++) {
+                    if (tokens[i].value === '(') {
+                        parenStack.push(i);
+                    } else if (tokens[i].value === ')') {
+                        if (parenStack.length > 0) {
+                            let start = parenStack.pop();
+                            let sub = tokens.slice(start, i + 1);
+                            expressions.push(sub);
+                        }
+                    }
+                }
+                if (tokens.length > 1 && parenStack.length === 0) {
+                    expressions.push(tokens);
+                }
+                const uniqueExprs = new Map();
+                expressions.forEach(e => uniqueExprs.set(e.map(t=>t.value).join(' '), e));
+                return Array.from(uniqueExprs.values()).sort((a, b) => a.length - b.length);
+            }
+            function evaluate(op, a, b) {
+                switch(op) {
+                    case '¬': return !a;
+                    case '∧': return a && b;
+                    case '∨': return a || b;
+                    case '→': return !a || b;
+                    case '⊕': return a !== b;
+                    default: return false;
+                }
+            }
+            
+            // --- 拖拽事件辅助函数 (v5.0 继承) ---
+            function onDragStart(e) {
+                if (!e.target.classList.contains('chip')) return;
+                const element = e.target;
+                const source = element.dataset.source;
+                dragContext.element = element;
+                dragContext.source = source;
+                
+                if (source === 'buildArea') {
+                    dragContext.index = parseInt(element.dataset.index, 10);
+                    dragContext.data = gameState.currentExpression[dragContext.index];
+                } else {
+                    dragContext.index = -1;
+                    dragContext.data = {
+                        value: element.dataset.value,
+                        type: element.dataset.type,
+                        op: operators[element.dataset.value] || null
+                    };
+                }
+                e.dataTransfer.setData('text/plain', dragContext.data.value);
+                e.dataTransfer.effectAllowed = 'move';
+                setTimeout(() => element.classList.add('dragging'), 0);
+            }
+            function onDragEnd(e) {
+                if (dragContext.element) {
+                    dragContext.element.classList.remove('dragging');
+                }
+                if (dropMarker.parentNode) {
+                    dropMarker.parentNode.removeChild(dropMarker);
+                }
+                dragContext = { element: null, source: null, index: -1, data: null };
+                buildArea.classList.remove('drop-hover');
+                trashArea.classList.remove('drop-hover');
+            }
+            function getDragTargetIndex(container, x, y) {
+                const draggableElements = [...container.querySelectorAll('.chip:not(.dragging)')];
+                for (let index = 0; index < draggableElements.length; index++) {
+                    const child = draggableElements[index];
+                    const box = child.getBoundingClientRect();
+                    if (y < box.bottom && x < (box.left + box.width / 2)) {
+                        return index;
+                    }
+                }
+                return draggableElements.length;
+            }
+            function placeDropMarker(container, index) {
+                const draggableElements = [...container.querySelectorAll('.chip:not(.dragging)')];
+                const rect = container.getBoundingClientRect();
+                
+                if (index < draggableElements.length) {
+                    const el = draggableElements[index];
+                    const elRect = el.getBoundingClientRect();
+                    dropMarker.style.left = `${elRect.left - rect.left - 8}px`; 
+                    dropMarker.style.top = `${elRect.top - rect.top}px`;
+                    container.insertBefore(dropMarker, el);
+                } else {
+                    const lastChild = draggableElements[draggableElements.length - 1];
+                    if (lastChild) {
+                        const elRect = lastChild.getBoundingClientRect();
+                        if (elRect.right + 60 > rect.right) {
+                            dropMarker.style.left = `16px`;
+                            dropMarker.style.top = `${elRect.top - rect.top + elRect.height + 10}px`;
+                        } else {
+                            dropMarker.style.left = `${elRect.right - rect.left + 4}px`;
+                            dropMarker.style.top = `${elRect.top - rect.top}px`;
+                        }
+                    } else {
+                        dropMarker.style.left = `16px`;
+                        dropMarker.style.top = `16px`;
+                    }
+                    container.appendChild(dropMarker);
+                }
+            }
+
+            // --- 音乐控制 (v5.0 继承) ---
+            function playMusic(type) {
+                if (type === 'dialogue') {
+                    bgmAction.pause();
+                    bgmDialogue.play().catch(e => {/* 音频播放可能被浏览器阻止 */});
+                } else if (type === 'action') {
+                    bgmDialogue.pause();
+                    bgmAction.play().catch(e => {/* ... */});
+                } else if (type === 'stop') {
+                    bgmDialogue.pause();
+                    bgmAction.pause();
+                }
+            }
+        });
+    </script>
+
+</body>
+</html>

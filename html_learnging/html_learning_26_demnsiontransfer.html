@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTML 2D 与 3D 效果演示</title>
+    <style>
+        /* 1. 基础页面样式 */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            line-height: 1.6;
+            background-color: #f4f7f6;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 900px;
+            margin: 20px auto;
+            padding: 20px;
+            background-color: #ffffff;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+        h1 {
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+        }
+        h2 {
+            color: #16a085;
+            margin-top: 40px;
+        }
+        h3 {
+            color: #2980b9;
+        }
+        code {
+            background-color: #ecf0f1;
+            color: #c0392b;
+            padding: 3px 6px;
+            border-radius: 4px;
+            font-family: "Courier New", Courier, monospace;
+        }
+        p {
+            font-size: 16px;
+        }
+        .note {
+            background-color: #fffbe6;
+            border-left: 4px solid #f1c40f;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 4px;
+        }
+        
+        /* 2. 演示区域和基础方块样式 */
+        .demo-stage {
+            background-color: #ecf0f1;
+            border-radius: 8px;
+            padding: 30px;
+            margin-top: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 150px;
+            overflow: hidden;
+        }
+        
+        .box {
+            width: 100px;
+            height: 100px;
+            background-color: #3498db;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            /* 关键：添加过渡效果，让变换更平滑 */
+            transition: transform 0.5s ease-in-out;
+        }
+
+        /* 3. 2D 变换效果 */
+        
+        /* 2D 移动 (translate) */
+        .box.translate:hover {
+            /* 语法: transform: translate(x, y); */
+            transform: translate(50px, 20px);
+            background-color: #2980b9;
+        }
+
+        /* 2D 旋转 (rotate) */
+        .box.rotate:hover {
+            /* 语法: transform: rotate(角度); 单位: deg */
+            transform: rotate(45deg);
+            background-color: #1abc9c;
+        }
+
+        /* 2D 缩放 (scale) */
+        .box.scale:hover {
+            /* 语法: transform: scale(x, y); 1.5倍 */
+            transform: scale(1.5);
+            background-color: #2ecc71;
+        }
+
+        /* 2D 倾斜 (skew) */
+        .box.skew:hover {
+            /* 语法: transform: skew(x-angle, y-angle); */
+            transform: skew(20deg, 10deg);
+            background-color: #9b59b6;
+        }
+
+        /* 2D 组合变换 */
+        .box.combo:hover {
+            /* 可以将多个变换组合在一起 */
+            transform: translateX(30px) rotate(-10deg) scale(1.2);
+            background-color: #e67e22;
+        }
+
+
+        /* 4. 3D 变换效果 */
+
+        /* 3D 效果需要一个 "舞台" 或 "场景" 来设置 perspective (透视) */
+        /* perspective 属性定义了 3D 元素距离视图的距离 */
+        .scene-3d {
+            width: 200px;
+            height: 200px;
+            border: 1px dashed #999;
+            margin: 20px auto;
+            /* 关键：设置透视，值越小，3D 效果越夸张 */
+            perspective: 600px;
+        }
+
+        .box-3d {
+            width: 150px;
+            height: 150px;
+            background-color: #e74c3c;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 16px;
+            margin: 25px;
+            cursor: pointer;
+            transition: transform 0.6s ease;
+        }
+
+        /* 3D 旋转 (rotateX, rotateY) */
+        .box-3d.rotate-3d:hover {
+            /* 沿 X 轴旋转 45 度，沿 Y 轴旋转 45 度 */
+            transform: rotateX(45deg) rotateY(45deg);
+            background-color: #c0392b;
+        }
+
+        /* 3D 卡片翻转效果 */
+        .card-scene {
+            width: 200px;
+            height: 200px;
+            perspective: 800px; /* 卡片翻转需要透视 */
+            margin: 20px auto;
+        }
+
+        .card {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            cursor: pointer;
+            transition: transform 1s;
+            /* 关键：让子元素保持 3D 空间 */
+            transform-style: preserve-3d;
+        }
+
+        .card-scene:hover .card {
+            /* 悬停时，卡片沿 Y 轴翻转 180 度 */
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 24px;
+            font-weight: bold;
+            color: white;
+            /* 关键：隐藏元素的背面 */
+            backface-visibility: hidden;
+        }
+
+        .card-front {
+            background: linear-gradient(45deg, #007bff, #00bfff);
+        }
+
+        .card-back {
+            background: linear-gradient(45deg, #ff8c00, #ffc107);
+            /* 关键：反面预先翻转 180 度 */
+            transform: rotateY(180deg);
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>HTML (CSS) 2D 与 3D 效果演示</h1>
+        <p class="note">
+            严格来说，HTML 负责网页的 <strong>结构</strong>，而我们看到的 2D 和 3D 效果是由 <strong>CSS (层叠样式表)</strong> 来实现的。我们使用 CSS 的 <code>transform</code> (变换) 属性来操作 HTML 元素。
+        </p>
+
+        <h2>1. 2D 变换 (2D Transforms)</h2>
+        <p>2D 变换是在一个平面（X 轴和 Y 轴）上对元素进行移动、旋转、缩放或倾斜。</p>
+
+        <h3>1.1 移动 <code>translate()</code></h3>
+        <p>使用 <code>translate(x, y)</code> 或 <code>translateX(x)</code> / <code>translateY(y)</code> 来移动元素。</p>
+        <div class="demo-stage">
+            <div class="box translate">悬停我来移动</div>
+        </div>
+        <code>transform: translate(50px, 20px);</code>
+
+        <h3>1.2 旋转 <code>rotate()</code></h3>
+        <p>使用 <code>rotate(angle)</code> 来旋转元素，单位通常是度 (<code>deg</code>)。</p>
+        <div class="demo-stage">
+            <div class="box rotate">悬停我来旋转</div>
+        </div>
+        <code>transform: rotate(45deg);</code>
+
+        <h3>1.3 缩放 <code>scale()</code></h3>
+        <p>使用 <code>scale(x, y)</code> 或 <code>scale(n)</code> 来缩放元素。<code>1</code> 是原始大小，<code>1.5</code> 是放大 50%，<code>0.5</code> 是缩小 50%。</p>
+        <div class="demo-stage">
+            <div class="box scale">悬停我来缩放</div>
+        </div>
+        <code>transform: scale(1.5);</code>
+
+        <h3>1.4 倾斜 <code>skew()</code></h3>
+        <p>使用 <code>skew(x-angle, y-angle)</code> 来使元素倾斜。</p>
+        <div class="demo-stage">
+            <div class="box skew">悬停我来倾斜</div>
+        </div>
+        <code>transform: skew(20deg, 10deg);</code>
+
+        <h3>1.5 组合变换</h3>
+        <p>您可以将多个变换函数按顺序写在一起，实现复杂的效果。</p>
+        <div class="demo-stage">
+            <div class="box combo">悬停看组合效果</div>
+        </div>
+        <code>transform: translateX(30px) rotate(-10deg) scale(1.2);</code>
+
+        <hr style="margin-top: 50px; border: 0; border-top: 1px solid #ddd;">
+
+        <h2>2. 3D 变换 (3D Transforms)</h2>
+        <p>3D 变换增加了 Z 轴（深度），允许元素在三维空间中变换。要让 3D 效果可见，我们必须在 <strong>父元素</strong> 上设置 <code>perspective</code> (透视) 属性。</p>
+
+        <h3>2.1 3D 旋转 (<code>rotateX</code>, <code>rotateY</code>, <code>rotateZ</code>)</h3>
+        <p>
+            <code>rotateX()</code> 围绕 X 轴（水平）旋转。<br>
+            <code>rotateY()</code> 围绕 Y 轴（垂直）旋转。<br>
+            <code>rotateZ()</code> 效果与 2D 的 <code>rotate()</code> 相同。
+        </p>
+        <p class="note">
+            <strong>关键点：</strong> 下面的灰色虚线框是父元素 (<code>.scene-3d</code>)，它设置了 <code>perspective: 600px;</code>。没有这个，3D 旋转看起来会是平面的。
+        </p>
+        <div class="scene-3d">
+            <div class="box-3d rotate-3d">悬停我看 3D 旋转</div>
+        </div>
+        <code>/* 在父元素上 */<br>perspective: 600px;<br><br>/* 在子元素上 */<br>transform: rotateX(45deg) rotateY(45deg);</code>
+
+        <h3>2.2 3D 变换实例：卡片翻转</h3>
+        <p>
+            这是一个 3D 变换的经典例子。它结合了 <code>perspective</code>, <code>transform-style: preserve-3d</code> (使子元素保持 3D 空间), 和 <code>backface-visibility: hidden</code> (隐藏元素的背面)。
+        </p>
+        <p>将鼠标悬停在下面的卡片上，查看翻转效果：</p>
+        
+        <div class="card-scene">
+            <div class="card">
+                <div class="card-face card-front">正面</div>
+                <div class="card-face card-back">反面</div>
+            </div>
+        </div>
+        <p>这个效果的 CSS 相对复杂，您可以在本文件 <code>&lt;head&gt;</code> 的 <code>&lt;style&gt;</code> 标签中查看 <code>.card-scene</code>, <code>.card</code> 和 <code>.card-face</code> 的样式。</p>
+
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>多边形计算机视觉基础（交互式教程）</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#06b6d4;--muted:#94a3b8;--glass:rgba(255,255,255,0.03)}
+    body{margin:0;font-family:Inter, "Helvetica Neue", Arial;background:var(--bg);color:#e6eef8}
+    header{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid rgba(255,255,255,0.03)}
+    h1{font-size:18px;margin:0}
+    main{display:grid;grid-template-columns:360px 1fr;gap:18px;padding:18px;max-width:1200px;margin:0 auto}
+    .card{background:var(--card);border-radius:12px;padding:14px;box-shadow:0 8px 30px rgba(2,6,23,0.6)}
+    .small{font-size:13px;color:var(--muted)}
+    canvas{display:block;width:100%;height:auto;border-radius:8px;background:#081021}
+    .controls{display:flex;flex-direction:column;gap:8px}
+    .row{display:flex;gap:8px;align-items:center}
+    input[type=range]{width:100%}
+    button{background:var(--accent);border:none;color:#022;padding:8px 10px;border-radius:8px;cursor:pointer}
+    .ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted)}
+    .info{margin-top:8px;background:var(--glass);padding:10px;border-radius:8px;color:var(--muted)}
+    ul{padding-left:18px}
+    footer{padding:14px;text-align:center;color:var(--muted)}
+    @media (max-width:980px){main{grid-template-columns:1fr}} 
+  </style>
+</head>
+<body>
+  <header>
+    <h1>多边形计算机视觉基础 — 交互式教程</h1>
+    <div style="margin-left:auto" class="small">上传图像或绘制形状，演示边缘检测、轮廓提取与多边形逼近</div>
+  </header>
+
+  <main>
+    <aside class="card">
+      <h3>步骤概览</h3>
+      <ol class="small">
+        <li>上传或绘制图像</li>
+        <li>调整边缘检测阈值（Sobel 简化）</li>
+        <li>提取轮廓并用 Ramer–Douglas–Peucker 简化为多边形</li>
+        <li>交互式编辑顶点并查看属性（面积、周长、质心）</li>
+      </ol>
+
+      <h3 style="margin-top:12px">控制</h3>
+      <div class="controls small">
+        <label class="row">选择图片 <input id="imgfile" type="file" accept="image/*" /></label>
+        <label>边缘阈值: <span id="thval">40</span>
+          <input id="th" type="range" min="10" max="200" value="40" />
+        </label>
+        <label>多边形简化 ε: <span id="epsval">6</span>
+          <input id="eps" type="range" min="1" max="30" value="6" />
+        </label>
+        <div class="row">
+          <button id="btn-detect">自动检测多边形</button>
+          <button id="btn-clear" class="ghost">清空/重置绘制</button>
+        </div>
+        <div class="row">
+          <button id="btn-download" class="ghost">导出顶点 JSON</button>
+          <button id="btn-sample" class="ghost">载入示例图</button>
+        </div>
+
+        <div class="info" id="stats">当前无多边形。请上传图像或手动绘制。</div>
+      </div>
+
+      <h3 style="margin-top:12px">概念速览</h3>
+      <ul class="small">
+        <li><strong>边缘检测：</strong>使用 Sobel 算子计算梯度幅值，阈值化得到边缘。</li>
+        <li><strong>轮廓提取：</strong>从二值边缘图中追踪连通边界（简化实现）。</li>
+        <li><strong>多边形逼近：</strong>RDP 算法用于简化曲线为顶点较少的多边形。</li>
+      </ul>
+    </aside>
+
+    <section class="card">
+      <h3>画布 / 交互</h3>
+      <div class="small">左上角可上传图片，右侧显示处理结果；双击画布开始/结束手动画多边形，拖动顶点可调整。</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px">
+        <div>
+          <div class="small" style="margin-bottom:6px">原始 / 绘制画布</div>
+          <canvas id="srcCanvas" width="640" height="480"></canvas>
+        </div>
+        <div>
+          <div class="small" style="margin-bottom:6px">边缘与检测结果</div>
+          <canvas id="outCanvas" width="640" height="480"></canvas>
+        </div>
+      </div>
+
+      <div class="info" style="margin-top:12px">提示：在检测后，你可以用鼠标拖动多边形顶点，或按住 <kbd>Alt</kbd> 添加新顶点，按 <kbd>Delete</kbd> 删除选中顶点。</div>
+    </section>
+  
+    <section class="card" style="margin-top:18px">
+      <h3>在 HTML 中实现 2D / 2.5D / 3D 效果（交互式示例）</h3>
+      <div class="small">
+        <p>下面展示三种可交互演示：<strong>2D 矢量绘制</strong>、<strong>2.5D 等距 / 视差伪 3D</strong>、以及基于 <code>three.js</code> 的真实 3D（可旋转、挤压多边形）。</p>
+
+        <div style="display:flex;gap:12px;margin-top:12px;flex-wrap:wrap">
+          <div style="flex:1;min-width:260px" class="card">
+            <h4 class="small">2D：Canvas 绘制与属性</h4>
+            <div class="small">直接在 Canvas 上绘制多边形并显示面积/周长（可拖拽顶点）。</div>
+            <canvas id="demo2d" width="480" height="280" style="margin-top:8px;border-radius:8px;background:#071226"></canvas>
+            <div class="row" style="margin-top:8px">
+              <button id="reset2d" class="ghost">重置</button>
+              <div id="info2d" class="small" style="margin-left:auto"></div>
+            </div>
+          </div>
+
+          <div style="flex:1;min-width:260px" class="card">
+            <h4 class="small">2.5D：等距 & 视差</h4>
+            <div class="small">把平面多边形“升起”并用等距投影或多个层次制造深度感。</div>
+            <canvas id="demo25d" width="480" height="280" style="margin-top:8px;border-radius:8px;background:#071226"></canvas>
+            <div class="row" style="margin-top:8px">
+              <label class="small">深度: <input id="depth25" type="range" min="5" max="80" value="28"/></label>
+              <button id="toggleIso" class="ghost">切换等距/透视</button>
+            </div>
+          </div>
+
+          <div style="flex:1;min-width:260px" class="card">
+            <h4 class="small">3D：three.js 基本场景</h4>
+            <div class="small">将多边形挤压为网格，支持旋转、缩放与光照效果（需联网加载 three.js）。</div>
+            <div id="demo3d" style="width:100%;height:280px;margin-top:8px;border-radius:8px;background:#071226;overflow:hidden"></div>
+            <div class="row" style="margin-top:8px"><button id="btn-rotate" class="ghost">开始/停止 旋转</button><button id="btn-extrude" class="ghost">挤出/收回</button></div>
+          </div>
+        </div>
+
+        <div class="info" style="margin-top:12px">教学建议：先用 2D 解释顶点、边与几何属性；再用 2.5D 解释深度感与投影；最后切到 3D 展示法线、光照和真实几何变换。</div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>生成：交互式多边形 CV 教程 · 适合课堂演示与自学</footer>
+
+<script>
+// Utility: load image into canvas
+function loadImageToCanvas(img, canvas){
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  // fit image while preserving aspect
+  const ratio = Math.min(w / img.width, h / img.height);
+  const iw = img.width * ratio, ih = img.height * ratio;
+  ctx.clearRect(0,0,w,h);
+  ctx.drawImage(img, 0, 0, img.width, img.height, (w-iw)/2, (h-ih)/2, iw, ih);
+}
+
+// Simple grayscale + Sobel edge detection
+function imageDataToGray(data, w, h){
+  const gray = new Uint8ClampedArray(w*h);
+  for(let i=0;i<w*h;i++){ const r=data[i*4], g=data[i*4+1], b=data[i*4+2]; gray[i]= (0.299*r + 0.587*g + 0.114*b); }
+  return gray;
+}
+function sobel(gray,w,h){
+  const gx = [-1,0,1,-2,0,2,-1,0,1];
+  const gy = [-1,-2,-1,0,0,0,1,2,1];
+  const out = new Float32Array(w*h);
+  for(let y=1;y<h-1;y++){
+    for(let x=1;x<w-1;x++){
+      let sx=0, sy=0, idx=0;
+      for(let ky=-1;ky<=1;ky++) for(let kx=-1;kx<=1;kx++){ const v = gray[(y+ky)*w + (x+kx)]; sx += gx[idx]*v; sy += gy[idx]*v; idx++; }
+      out[y*w+x] = Math.hypot(sx,sy);
+    }
+  }
+  return out;
+}
+
+// Simple contour tracing: find largest connected edge by flood-fill on thresholded edges
+function thresholdEdge(edge,w,h,th){
+  const bin = new Uint8Array(w*h);
+  for(let i=0;i<w*h;i++) bin[i] = edge[i] >= th ? 1 : 0;
+  return bin;
+}
+function extractContours(bin,w,h){
+  const visited = new Uint8Array(w*h);
+  const contours = [];
+  const dirs = [-1,1,-w,w, -w-1,-w+1,w-1,w+1];
+  for(let i=0;i<w*h;i++){
+    if(bin[i] && !visited[i]){
+      const stack=[i]; visited[i]=1; const pts=[];
+      while(stack.length){ const cur=stack.pop(); const y=Math.floor(cur/w), x=cur%w; pts.push([x,y]);
+        for(const d of dirs){ const ni = cur + d; if(ni>=0 && ni<w*h && bin[ni] && !visited[ni]){ visited[ni]=1; stack.push(ni); } }
+      }
+      if(pts.length>20) contours.push(pts);
+    }
+  }
+  // sort by size desc
+  contours.sort((a,b)=>b.length-a.length);
+  return contours;
+}
+
+// Ramer-Douglas-Peucker
+function rdp(points, eps){
+  if(points.length < 3) return points.slice();
+  const sq = (a,b)=>{ const dx=a[0]-b[0], dy=a[1]-b[1]; return dx*dx+dy*dy; };
+  function perpendicularDistance(pt, a, b){
+    const A = pt[0]-a[0], B = pt[1]-a[1]; const C = b[0]-a[0], D = b[1]-a[1];
+    const dot = A*C + B*D; const len_sq = C*C + D*D; const param = len_sq!==0 ? dot/len_sq : -1;
+    let xx, yy;
+    if(param < 0){ xx = a[0]; yy = a[1]; } else if(param>1){ xx=b[0]; yy=b[1]; } else { xx = a[0] + param*C; yy = a[1] + param*D; }
+    const dx = pt[0]-xx, dy = pt[1]-yy; return Math.hypot(dx,dy);
+  }
+  function rdpRec(pts){
+    let dmax=0, idx=0;
+    for(let i=1;i<pts.length-1;i++){ const d = perpendicularDistance(pts[i], pts[0], pts[pts.length-1]); if(d> dmax){ idx=i; dmax=d; } }
+    if(dmax > eps){ const left = rdpRec(pts.slice(0,idx+1)); const right = rdpRec(pts.slice(idx)); return left.slice(0,-1).concat(right); }
+    else return [pts[0], pts[pts.length-1]];
+  }
+  return rdpRec(points);
+}
+
+// Polygon utilities: area, perimeter, centroid
+function polygonArea(pts){ let a=0; for(let i=0;i<pts.length;i++){ const j=(i+1)%pts.length; a += pts[i][0]*pts[j][1] - pts[j][0]*pts[i][1]; } return Math.abs(a)/2; }
+function polygonPerimeter(pts){ let p=0; for(let i=0;i<pts.length;i++){ const j=(i+1)%pts.length; const dx=pts[j][0]-pts[i][0], dy=pts[j][1]-pts[i][1]; p += Math.hypot(dx,dy); } return p; }
+function polygonCentroid(pts){ let A=0, Cx=0, Cy=0; for(let i=0;i<pts.length;i++){ const j=(i+1)%pts.length; const cross = pts[i][0]*pts[j][1] - pts[j][0]*pts[i][1]; A += cross; Cx += (pts[i][0]+pts[j][0])*cross; Cy += (pts[i][1]+pts[j][1])*cross; } A *= 0.5; Cx /= (6*A); Cy /= (6*A); return [Cx,Cy]; }
+
+// Interaction state
+const srcCanvas = document.getElementById('srcCanvas'); const outCanvas = document.getElementById('outCanvas');
+const srcCtx = srcCanvas.getContext('2d'), outCtx = outCanvas.getContext('2d');
+let currentImage = null; let drawnPolygons = []; let activePoly = null; let dragging = null; let isDrawing=false;
+
+// load sample image
+document.getElementById('btn-sample').addEventListener('click', ()=>{
+  const img = new Image(); img.crossOrigin='anonymous'; img.onload = ()=>{ currentImage = img; loadImageToCanvas(img, srcCanvas); clearOut(); }; img.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='800' height='600'><rect x='50' y='80' width='300' height='200' fill='none' stroke='black' stroke-width='8'/><polygon points='420,120 640,200 580,420 360,360' fill='none' stroke='black' stroke-width='8'/></svg>`);
+});
+
+// file input
+document.getElementById('imgfile').addEventListener('change', (e)=>{
+  const f = e.target.files[0]; if(!f) return; const url = URL.createObjectURL(f); const img = new Image(); img.onload = ()=>{ currentImage = img; loadImageToCanvas(img, srcCanvas); clearOut(); URL.revokeObjectURL(url); }; img.src = url;
+});
+
+function clearOut(){ outCtx.clearRect(0,0,outCanvas.width,outCanvas.height); drawnPolygons = []; activePoly = null; updateStats(); }
+
+// mouse drawing: double click to start/close polygon
+srcCanvas.addEventListener('dblclick', (e)=>{
+  const rect = srcCanvas.getBoundingClientRect(); const x = (e.clientX-rect.left)*(srcCanvas.width/rect.width), y = (e.clientY-rect.top)*(srcCanvas.height/rect.height);
+  if(!isDrawing){ activePoly = {pts:[[x,y]]}; drawnPolygons.push(activePoly); isDrawing=true; } else { isDrawing=false; }
+  renderAll(); updateStats();
+});
+
+srcCanvas.addEventListener('mousemove', (e)=>{
+  const rect = srcCanvas.getBoundingClientRect(); const x = (e.clientX-rect.left)*(srcCanvas.width/rect.width), y = (e.clientY-rect.top)*(srcCanvas.height/rect.height);
+  if(isDrawing && activePoly){ // add live point
+    const pts = activePoly.pts; if(pts.length===0 || Math.hypot(pts[pts.length-1][0]-x, pts[pts.length-1][1]-y)>6){ pts[pts.length-1]=[x,y]; } renderAll(); }
+});
+
+// drag vertices
+srcCanvas.addEventListener('mousedown', (e)=>{
+  const p = getMousePosOnCanvas(e, srcCanvas);
+  for(const poly of drawnPolygons){ for(let i=0;i<poly.pts.length;i++){ const v=poly.pts[i]; if(dist(v,p)<8){ dragging = {poly,idx:i}; return; } } }
+});
+window.addEventListener('mouseup', ()=>{ dragging=null; });
+window.addEventListener('mousemove', (e)=>{ if(dragging){ const p = getMousePosOnCanvas(e, srcCanvas); dragging.poly.pts[dragging.idx]=[p[0],p[1]]; renderAll(); updateStats(); } });
+
+function getMousePosOnCanvas(e, canvas){ const rect = canvas.getBoundingClientRect(); const x=(e.clientX-rect.left)*(canvas.width/rect.width); const y=(e.clientY-rect.top)*(canvas.height/rect.height); return [x,y]; }
+function dist(a,b){ return Math.hypot(a[0]-b[0], a[1]-b[1]); }
+
+function renderAll(){ // draw source with overlay
+  srcCtx.clearRect(0,0,srcCanvas.width,srcCanvas.height);
+  if(currentImage) loadImageToCanvas(currentImage, srcCanvas); else { srcCtx.fillStyle='#081021'; srcCtx.fillRect(0,0,srcCanvas.width,srcCanvas.height); }
+  // draw polygons
+  for(const poly of drawnPolygons){ drawPolygonOnCtx(srcCtx, poly.pts, 'rgba(6,182,212,0.12)', '#06b6d4'); }
+  if(isDrawing && activePoly){ // hint
+    // nothing extra
+  }
+  // draw output overlay
+  drawOutput();
+}
+
+function drawOutput(){ outCtx.clearRect(0,0,outCanvas.width,outCanvas.height);
+  // draw edges if available
+  if(edgeImage){ const imgd = outCtx.createImageData(edgeW,edgeH); for(let i=0;i<edgeW*edgeH;i++){ const v = edgeBin[i] ? 255 : 0; imgd.data[i*4]=imgd.data[i*4+1]=imgd.data[i*4+2]=v; imgd.data[i*4+3]=255; } // scale to canvas
+    const tmp = document.createElement('canvas'); tmp.width=edgeW; tmp.height=edgeH; tmp.getContext('2d').putImageData(imgd,0,0); outCtx.drawImage(tmp,0,0,outCanvas.width,outCanvas.height);
+  }
+  // draw polygons on out
+  for(const poly of drawnPolygons){ drawPolygonOnCtx(outCtx, poly.pts, 'rgba(255,195,0,0.12)', '#ffd166'); }
+}
+
+function drawPolygonOnCtx(ctx, pts, fill, stroke){ if(!pts || pts.length===0) return; ctx.save(); ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for(let i=1;i<pts.length;i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.closePath(); if(fill){ ctx.fillStyle = fill; ctx.fill(); } ctx.lineWidth=2; ctx.strokeStyle=stroke; ctx.stroke(); // draw vertices
+  for(const p of pts){ ctx.beginPath(); ctx.arc(p[0],p[1],5,0,Math.PI*2); ctx.fillStyle='#022'; ctx.fill(); ctx.strokeStyle=stroke; ctx.stroke(); }
+  ctx.restore(); }
+
+// Auto-detection
+let edgeImage=null, edgeW=0, edgeH=0, edgeBin=null;
+document.getElementById('btn-detect').addEventListener('click', ()=>{
+  // read srcCanvas pixels
+  const imgd = srcCtx.getImageData(0,0,srcCanvas.width, srcCanvas.height);
+  const gray = imageDataToGray(imgd.data, imgd.width, imgd.height);
+  const edge = sobel(gray, imgd.width, imgd.height);
+  const th = Number(document.getElementById('th').value);
+  document.getElementById('thval').textContent = th;
+  const bin = thresholdEdge(edge, imgd.width, imgd.height, th);
+  const contours = extractContours(bin, imgd.width, imgd.height);
+  if(contours.length===0){ alert('未检测到明显轮廓，请调整阈值或手动绘制。'); return; }
+  const ptsRaw = contours[0].map(p=>p); // largest
+  // downsample contour points by taking every Nth to reduce cost
+  const sampleStep = Math.max(1, Math.floor(ptsRaw.length/200));
+  const sampled = ptsRaw.filter((v,i)=> i % sampleStep ===0 ).map(p=>[p[0],p[1]]);
+  const eps = Number(document.getElementById('eps').value);
+  document.getElementById('epsval').textContent = eps;
+  const poly = rdp(sampled, eps);
+  // ensure polygon is closed and reasonable
+  if(poly.length < 3) { alert('简化后点数过少，请降低 ε。'); return; }
+  drawnPolygons = [{pts: poly}]; activePoly = drawnPolygons[0]; edgeImage=true; edgeW=imgd.width; edgeH=imgd.height; edgeBin = bin; renderAll(); updateStats();
+});
+
+// clear
+document.getElementById('btn-clear').addEventListener('click', ()=>{ drawnPolygons=[]; activePoly=null; isDrawing=false; clearOut(); if(currentImage) loadImageToCanvas(currentImage, srcCanvas); });
+
+// download
+document.getElementById('btn-download').addEventListener('click', ()=>{
+  if(!drawnPolygons.length){ alert('无多边形可导出'); return; }
+  const data = JSON.stringify(drawnPolygons[0].pts);
+  const blob = new Blob([data], {type:'application/json'}); const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download='polygon.json'; a.click(); URL.revokeObjectURL(url);
+});
+
+function updateStats(){ const el = document.getElementById('stats'); if(drawnPolygons.length===0){ el.textContent='当前无多边形。请上传图像或手动绘制。'; return; }
+  const pts = drawnPolygons[0].pts; const area = polygonArea(pts); const per = polygonPerimeter(pts); let cent='-'; try{ const c = polygonCentroid(pts); cent = `(${c[0].toFixed(1)}, ${c[1].toFixed(1)})`; }catch(e){}
+  el.innerHTML = `顶点: ${pts.length} &nbsp;|&nbsp; 面积: ${area.toFixed(1)} px² &nbsp;|&nbsp; 周长: ${per.toFixed(1)} px &nbsp;|&nbsp; 质心: ${cent}`;
+}
+
+// keyboard shortcuts: Alt add vertex, Delete remove nearest
+window.addEventListener('keydown', (e)=>{
+  if(e.key==='Delete' && drawnPolygons.length){ // remove nearest to center
+    const p = drawnPolygons[0].pts; if(p.length>0) p.pop(); renderAll(); updateStats(); }
+  if(e.key==='Escape'){ isDrawing=false; }
+});
+
+// initial render
+renderAll();
+
+// --- 2D 示例 ---
+// 共享顶点数组，2D/2.5D/3D 都使用它以实现实时联动
+let sharedPts = [[120,60],[360,80],[420,200],[200,220]];
+(function(){
+  const c = document.getElementById('demo2d'); const ctx = c.getContext('2d');
+  let drag=null;
+  function draw(){ ctx.clearRect(0,0,c.width,c.height); ctx.fillStyle='#061226'; ctx.fillRect(0,0,c.width,c.height);
+    const pts = sharedPts;
+    // polygon
+    ctx.beginPath(); ctx.moveTo(pts[0][0],pts[0][1]); for(let i=1;i<pts.length;i++) ctx.lineTo(pts[i][0],pts[i][1]); ctx.closePath(); ctx.fillStyle='rgba(6,182,212,0.08)'; ctx.fill(); ctx.lineWidth=2; ctx.strokeStyle='#06b6d4'; ctx.stroke();
+    // vertices
+    for(const p of pts){ ctx.beginPath(); ctx.arc(p[0],p[1],6,0,Math.PI*2); ctx.fillStyle='#022'; ctx.fill(); ctx.strokeStyle='#06b6d4'; ctx.stroke(); }
+    const area = polygonArea(pts); const per = polygonPerimeter(pts);
+    document.getElementById('info2d').textContent = `顶点:${pts.length} 面积:${area.toFixed(1)} 周长:${per.toFixed(1)}`;
+  }
+  function getPos(e){ const r=c.getBoundingClientRect(); return [(e.clientX-r.left)*(c.width/r.width),(e.clientY-r.top)*(c.height/r.height)]; }
+  c.addEventListener('mousedown',(e)=>{ const p=getPos(e); for(let i=0;i<sharedPts.length;i++){ if(Math.hypot(sharedPts[i][0]-p[0],sharedPts[i][1]-p[1])<8){ drag=i; return; } } });
+  window.addEventListener('mousemove',(e)=>{ if(drag!==null){ const p=getPos(e); sharedPts[drag]=p; draw(); syncSharedToDrawn(); update3D(); update25(); updateStats(); } });
+  window.addEventListener('mouseup',()=>{ drag=null; });
+  document.getElementById('reset2d').addEventListener('click',()=>{ sharedPts=[[120,60],[360,80],[420,200],[200,220]]; draw(); syncSharedToDrawn(); update3D(); update25(); updateStats(); });
+  draw();
+})();
+
+// --- 2.5D 示例（等距投影 + 视差层） ---
+(function(){
+  const c = document.getElementById('demo25d'); const ctx = c.getContext('2d');
+  let depth = Number(document.getElementById('depth25').value);
+  function isoProject(x,y,z){ // simple isometric projection
+    const sx = (x - y) * Math.cos(Math.PI/6);
+    const sy = (x + y) * Math.sin(Math.PI/6) - z;
+    return [sx+240, sy+140];
+  }
+  function draw(){ ctx.clearRect(0,0,c.width,c.height); ctx.fillStyle='#061226'; ctx.fillRect(0,0,c.width,c.height);
+    const base = sharedPts;
+    // draw shadow layer
+    const layers = 6; for(let l=0;l<layers;l++){ const z = (l/(layers-1))*depth; const pts = base.map(p=>isoProject(p[0],p[1],z)); ctx.beginPath(); ctx.moveTo(pts[0][0],pts[0][1]); for(let i=1;i<pts.length;i++) ctx.lineTo(pts[i][0],pts[i][1]); ctx.closePath(); const alpha = 0.02 + 0.08*(l/(layers-1)); ctx.fillStyle=`rgba(255,195,0,${alpha})`; ctx.fill(); }
+    // top outline
+    const top = base.map(p=>isoProject(p[0],p[1],depth)); ctx.beginPath(); ctx.moveTo(top[0][0],top[0][1]); for(let i=1;i<top.length;i++) ctx.lineTo(top[i][0],top[i][1]); ctx.closePath(); ctx.fillStyle='rgba(255,195,0,0.12)'; ctx.fill(); ctx.strokeStyle='#ffd166'; ctx.lineWidth=2; ctx.stroke();
+  }
+  document.getElementById('depth25').addEventListener('input',(e)=>{ depth=Number(e.target.value); draw(); update3D(); });
+  document.getElementById('toggleIso').addEventListener('click',()=>{ alert('当前示例固定为等距投影；可在教学中讲解透视与等距差异。'); });
+  // expose updater
+  window.update25 = draw;
+  draw();
+})();
+
+// --- 3D 示例：原生 WebGL 实现（不依赖 three.js），并与 2D 顶点实时绑定 ---
+(function(){
+  const container = document.getElementById('demo3d');
+  const canvas = document.createElement('canvas'); canvas.style.width='100%'; canvas.style.height='100%'; canvas.width = container.clientWidth; canvas.height = container.clientHeight; container.appendChild(canvas);
+  const gl = canvas.getContext('webgl'); if(!gl){ container.innerHTML='你的浏览器不支持 WebGL。'; return; }
+
+  // simple shaders
+  const vs = `attribute vec3 position; attribute vec3 normal; uniform mat4 mvp; uniform mat4 model; varying vec3 vNormal; varying vec3 vPos; void main(){ vNormal = mat3(model) * normal; vPos = (model * vec4(position,1.0)).xyz; gl_Position = mvp * vec4(position,1.0); }`;
+  const fs = `precision mediump float; varying vec3 vNormal; varying vec3 vPos; uniform vec3 lightDir; uniform vec3 color; void main(){ vec3 n = normalize(vNormal); float diff = max(dot(n, -lightDir), 0.0); float ambient = 0.2; vec3 col = color * (ambient + diff*0.8); gl_FragColor = vec4(col,1.0); }`;
+  function compile(src,type){ const s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s); if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){ console.error(gl.getShaderInfoLog(s)); } return s; }
+  const prog = gl.createProgram(); gl.attachShader(prog, compile(vs,gl.VERTEX_SHADER)); gl.attachShader(prog, compile(fs,gl.FRAGMENT_SHADER)); gl.linkProgram(prog); if(!gl.getProgramParameter(prog,gl.LINK_STATUS)) console.error(gl.getProgramInfoLog(prog));
+  gl.useProgram(prog);
+
+  const attribPos = gl.getAttribLocation(prog,'position'); const attribNormal = gl.getAttribLocation(prog,'normal');
+  const uniMVP = gl.getUniformLocation(prog,'mvp'); const uniModel = gl.getUniformLocation(prog,'model'); const uniLight = gl.getUniformLocation(prog,'lightDir'); const uniColor = gl.getUniformLocation(prog,'color');
+
+  let vboPos = gl.createBuffer(), vboNorm = gl.createBuffer(), ibo = gl.createBuffer(); let indexCount = 0;
+
+  // simple mat4 helpers
+  function perspective(fov, aspect, near, far){ const f = 1.0/Math.tan(fov/2); const nf = 1/(near-far); return [ f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,(2*far*near)*nf,0 ]; }
+  function multiply(a,b){ const out = new Array(16).fill(0); for(let i=0;i<4;i++) for(let j=0;j<4;j++) for(let k=0;k<4;k++) out[i*4+j]+=a[i*4+k]*b[k*4+j]; return out; }
+  function translate(tx,ty,tz){ const m=[1,0,0,0, 0,1,0,0, 0,0,1,0, tx,ty,tz,1]; return m; }
+  function rotateX(a){ const c=Math.cos(a), s=Math.sin(a); return [1,0,0,0, 0,c,s,0, 0,-s,c,0, 0,0,0,1]; }
+  function rotateY(a){ const c=Math.cos(a), s=Math.sin(a); return [c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1]; }
+  function scale(sx,sy,sz){ return [sx,0,0,0, 0,sy,0,0, 0,0,sz,0, 0,0,0,1]; }
+
+  // build extruded mesh from sharedPts
+  let depth3 = 20; function buildMesh(){
+    const pts = sharedPts; if(!pts || pts.length<3) return;
+    // center and normalize coordinates to -1..1 range based on canvas size
+    const w = srcCanvas.width, h = srcCanvas.height; const centerX = w/2, centerY=h/2; const scaleFactor = Math.min(200, Math.min(w,h))/200;
+    const topZ = depth3/2, botZ = -depth3/2;
+    const positions = [], normals = [], indices = [];
+    // top fan (z=topZ)
+    const n = pts.length;
+    // vertices: top 0..n-1, bottom n..2n-1
+    for(let i=0;i<n;i++){ const x=(pts[i][0]-centerX)/scaleFactor; const y=(centerY-pts[i][1])/scaleFactor; positions.push(x,y,topZ); }
+    for(let i=0;i<n;i++){ const x=(pts[i][0]-centerX)/scaleFactor; const y=(centerY-pts[i][1])/scaleFactor; positions.push(x,y,botZ); }
+    // top triangulation (fan around 0)
+    for(let i=1;i<n-1;i++){ indices.push(0,i,i+1); }
+    // bottom triangulation (reverse winding)
+    for(let i=1;i<n-1;i++){ indices.push(n, n+i+1, n+i); }
+    // sides
+    for(let i=0;i<n;i++){ const ni=(i+1)%n; const a=i, b=ni, c=n+ni, d=n+i; indices.push(a,b,c); indices.push(a,c,d); }
+    // normals: approximate per-face normals by computing for triangles
+    for(let i=0;i<positions.length/3;i++){ normals.push(0,0,0); }
+    function addNormal(idx, nx,ny,nz){ normals[idx*3]+=nx; normals[idx*3+1]+=ny; normals[idx*3+2]+=nz; }
+    for(let i=0;i<indices.length;i+=3){ const ia=indices[i], ib=indices[i+1], ic=indices[i+2]; const ax=positions[ia*3], ay=positions[ia*3+1], az=positions[ia*3+2]; const bx=positions[ib*3], by=positions[ib*3+1], bz=positions[ib*3+2]; const cx=positions[ic*3], cy=positions[ic*3+1], cz=positions[ic*3+2]; const ux=bx-ax, uy=by-ay, uz=bz-az; const vx=cx-ax, vy=cy-ay, vz=cz-az; const nx = uy*vz - uz*vy; const ny = uz*vx - ux*vz; const nz = ux*vy - uy*vx; addNormal(ia,nx,ny,nz); addNormal(ib,nx,ny,nz); addNormal(ic,nx,ny,nz); }
+    // normalize normals
+    for(let i=0;i<normals.length;i+=3){ const nx=normals[i], ny=normals[i+1], nz=normals[i+2]; const l=Math.hypot(nx,ny,nz)||1; normals[i]/=l; normals[i+1]/=l; normals[i+2]/=l; }
+    // upload buffers
+    gl.bindBuffer(gl.ARRAY_BUFFER, vboPos); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(positions), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vboNorm); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(normals), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(indices), gl.STATIC_DRAW);
+    indexCount = indices.length;
+  }
+
+  function resize(){ canvas.width = container.clientWidth; canvas.height = container.clientHeight; gl.viewport(0,0,canvas.width,canvas.height); }
+  new ResizeObserver(resize).observe(container); resize();
+
+  function render(time){ time *= 0.001; gl.clearColor(0.03,0.05,0.09,1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
+    // build MVP
+    const aspect = canvas.width / canvas.height; const proj = perspective(Math.PI/4, aspect, 0.1, 1000);
+    let model = multiply(translate(0,0,0), multiply(rotateX(-0.9), rotateY(perfRotate? time*0.6 : 0.6)) );
+    // view: simple translate back
+    const view = translate(0,0,-300);
+    const mvp = multiply(proj, multiply(view, model));
+    gl.uniformMatrix4fv(uniMVP, false, new Float32Array(mvp)); gl.uniformMatrix4fv(uniModel, false, new Float32Array(model)); gl.uniform3fv(uniLight, new Float32Array([0.5,0.2,0.8])); gl.uniform3fv(uniColor, new Float32Array([1.0,0.78,0.35]));
+    // bind buffers
+    gl.bindBuffer(gl.ARRAY_BUFFER, vboPos); gl.enableVertexAttribArray(attribPos); gl.vertexAttribPointer(attribPos,3,gl.FLOAT,false,0,0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vboNorm); gl.enableVertexAttribArray(attribNormal); gl.vertexAttribPointer(attribNormal,3,gl.FLOAT,false,0,0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
+    if(indexCount>0) gl.drawElements(gl.TRIANGLES, indexCount, gl.UNSIGNED_SHORT, 0);
+    requestAnimationFrame(render);
+  }
+
+  let perfRotate=false; document.getElementById('btn-rotate').addEventListener('click', ()=>{ perfRotate=!perfRotate; document.getElementById('btn-rotate').textContent = perfRotate ? '停止 旋转' : '开始/停止 旋转'; });
+  let extruded=false; document.getElementById('btn-extrude').addEventListener('click', ()=>{ extruded = !extruded; depth3 = extruded ? 60 : 12; buildMesh(); });
+
+  // sync with sharedPts and other UI
+  function update3D(){ buildMesh(); }
+  window.update3D = update3D;
+
+  // initial build
+  buildMesh(); requestAnimationFrame(render);
+})();
+
+</script>
+</body>
+</html>

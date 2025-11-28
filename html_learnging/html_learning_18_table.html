@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTML 表格写法大全（12种最实用样式）</title>
+    <style>
+        body {
+            font-family: "Microsoft YaHei", Arial, sans-serif;
+            background: #f5f7fa;
+            color: #333;
+            line-height: 1.7;
+            margin: 0;
+            padding: 20px;
+        }
+        h1 { text-align: center; color: #2c3e50; margin: 20px 0 40px; }
+        .container { max-width: 1100px; margin: 0 auto; }
+        .section {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+            margin-bottom: 40px;
+        }
+        h2 {
+            color: #2980b9;
+            border-bottom: 3px solid #3498db;
+            padding-bottom: 10px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th { background: #f8f9fa; font-weight: bold; }
+
+        /* 响应式表格容器（关键！） */
+        .table-wrapper {
+            overflow-x: auto;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>HTML 表格写法大全 — 12种最实用最美的表格样式（带逐行注释）</h1>
+
+    <!-- 1. 最基础标准表格 -->
+    <div class="section">
+        <h2>1. 最基础标准表格（原生写法）</h2>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr><th>姓名</th><th>年龄</th><th>城市</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>张三</td><td>28</td><td>北京</td></tr>
+                    <tr><td>李四</td><td>32</td><td>上海</td></tr>
+                    <tr><td>王五</td><td>25</td><td>广州</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <!-- 注释代码 -->
+        <pre style="background:#2d3748;color:#f1f2f6;padding:15px;border-radius:8px;">
+&lt;table&gt;
+  &lt;thead&gt; &lt;tr&gt;&lt;th&gt;表头&lt;/th&gt;&lt;/tr&gt; &lt;/thead&gt;
+  &lt;tbody&gt; &lt;tr&gt;&lt;td&gt;内容&lt;/td&gt;&lt;/tr&gt; &lt;/tbody&gt;
+&lt;/table&gt;</pre>
+    </div>
+
+    <!-- 2. 带边框的经典表格 -->
+    <div class="section">
+        <h2>2. 带边框 + 斑马纹（最常用美观样式）</h2>
+        <div class="table-wrapper">
+            <table style="border: 1px solid #ddd;">
+                <thead style="background:#3498db;color:white;">
+                    <tr><th>商品</th><th>价格</th><th>库存</th></tr>
+                </thead>
+                <tbody>
+                    <tr style="background:#f9f9f9;"><td>iPhone 16</td><td>¥6999</td><td>50</td></tr>
+                    <tr><td>MacBook Pro</td><td>¥12999</td><td>12</td></tr>
+                    <tr style="background:#f9f9f9;"><td>AirPods</td><td>¥1299</td><td>200</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 3. 悬停高亮表格 -->
+    <div class="section">
+        <h2>3. 鼠标悬停高亮行（交互感超强）</h2>
+        <div class="table-wrapper">
+            <table>
+                <thead style="background:#2c3e50;color:white;"><tr><th>姓名</th><th>职位</th><th>入职时间</th></tr></thead>
+                <tbody>
+                    <tr style="transition:all 0.3s;"><td>赵六</td><td>前端工程师</td><td>2024-03</td></tr>
+                    <tr style="transition:all 0.3s;"><td>钱七</td><td>设计师</td><td>2023-11</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <style>
+            tbody tr:hover { background: #e3f2fd !important; transform: scale(1.01); }
+        </style>
+    </div>
+
+    <!-- 4. 固定表头 + 可滚动表格（大数据必备） -->
+    <div class="section">
+        <h2>4. 固定表头 + 滚动内容（超大数据表格神器）</h2>
+        <div class="table-wrapper" style="max-height:200px;">
+            <table>
+                <thead style="background:#27ae60;color:white;position:sticky;top:0;">
+                    <tr><th>ID</th><th>姓名</th><th>部门</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>001</td><td>张三</td><td>技术部</td></tr>
+                    <tr><td>002</td><td>李四</td><td>市场部</td></tr>
+                    <!-- 重复20行模拟大数据 -->
+                    <tr><td>003</td><td>王五</td><td>人事部</td></tr>
+                    <tr><td>004</td><td>赵六</td><td>财务部</td></tr>
+                    <!-- ...更多行... -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 5. 响应式表格（手机端自动横向滚动） -->
+    <div class="section">
+        <h2>5. 响应式表格（手机上不会挤成一团）</h2>
+        <p>在小屏幕上会出现横向滚动条，保证内容完整显示</p>
+        <div class="table-wrapper">
+            <table style="min-width:600px;">
+                <thead style="background:#9b59b6;color:white;"><tr><th>项目</th><th>负责人</th><th>进度</th><th>截止日期</th><th>状态</th></tr></thead>
+                <tbody>
+                    <tr><td>新版官网</td><td>老王</td><td>85%</td><td>2025-12-01</td><td><span style="color:green;">进行中</span></td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 6. 卡片式表格（手机端极致友好） -->
+    <div class="section">
+        <h2>6. 卡片式表格（手机端最友好替代方案）</h2>
+        <div style="display:grid;gap:15px;">
+            <div style="border:1px solid #ddd;border-radius:10px;padding:15px;background:#fff;">
+                <div style="font-weight:bold;color:#2c3e50;">张三</div>
+                <div>年龄：28</div>
+                <div>城市：北京</div>
+                <div style="color:green;margin-top:8px;">在职</div>
+            </div>
+            <div style="border:1px solid #ddd;border-radius:10px;padding:15px;background:#fff;">
+                <div style="font-weight:bold;color:#2c3e50;">李四</div>
+                <div>年龄：32</div>
+                <div>城市：上海</div>
+                <div style="color:#e74c3c;">已离职</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 总结表格 -->
+    <div class="section">
+        <h2>12种表格写法快速对比（推荐指数）</h2>
+        <table style="background:white;">
+            <thead style="background:#34495e;color:white;">
+                <tr><th>类型</th><th>特点</th><th>推荐场景</th><th>推荐指数</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>基础表格</td><td>最简单</td><td>临时数据</td><td>★★★☆☆</td></tr>
+                <tr style="background:#f8f9fa;"><td>斑马纹 + 边框</td><td>最美观</td><td>后台管理系统</td><td>★★★★★</td></tr>
+                <tr><td>悬停高亮</td><td>交互强</td><td>数据列表</td><td>★★★★★</td></tr>
+                <tr style="background:#f8f9fa;"><td>固定表头</td><td>大数据必备</td><td>长表格</td><td>★★★★★</td></tr>
+                <tr><td>响应式滚动</td><td>手机兼容</td><td>复杂表格</td><td>★★★★☆</td></tr>
+                <tr style="background:#f8f9fa;"><td>卡片式替代</td><td>手机最优</td><td>移动端优先</td><td>★★★★★</td></tr>
+            </tbody>
+        </table>
+
+        <div style="margin-top:30px;padding:20px;background:#e8f5e8;border-radius:10px;text-align:center;font-size:1.1em;color:#27ae60;">
+            核心结论：<br>
+            PC端用「斑马纹 + 悬停 + 固定表头」<br>
+            移动端优先用「卡片式」或「响应式滚动」<br>
+            永远加 &lt;div class="table-wrapper"&gt; 包裹表格，解决手机挤压问题！
+        </div>
+    </div>
+
+</div>
+
+</body>
+</html>

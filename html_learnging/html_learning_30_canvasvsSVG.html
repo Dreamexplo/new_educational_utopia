@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Canvas vs SVG 生动教学对比</title>
+<style>
+    body {
+        font-family: "Microsoft YaHei", Arial, sans-serif;
+        background: linear-gradient(to bottom, #f0f2f5, #ffffff);
+        margin: 0; padding: 20px;
+        color: #333;
+    }
+    h1 { text-align: center; color: #2c3e50; }
+    .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 30px;
+    }
+    section {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+        position: relative;
+    }
+    h2 {
+        text-align: center;
+        margin-top: 0;
+        color: #e74c3c;
+    }
+    canvas, svg {
+        border: 3px solid #3498db;
+        border-radius: 8px;
+        background: #fff;
+    }
+    .desc {
+        margin-top: 15px;
+        line-height: 1.6;
+        background: #f8f9fa;
+        padding: 12px;
+        border-radius: 8px;
+        border-left: 5px solid #3498db;
+    }
+    .code {
+        background: #2c3e50;
+        color: #f1c40f;
+        padding: 12px;
+        border-radius: 8px;
+        overflow-x: auto;
+        margin: 10px 0;
+        font-family: Consolas, monospace;
+    }
+    footer {
+        grid-column: 1 / -1;
+        text-align: center;
+        margin-top: 40px;
+        color: #7f8c8d;
+    }
+    .badge {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-weight: bold;
+        color: white;
+    }
+    .canvas-badge { background: #e67e22; }
+    .svg-badge { background: #9b59b6; }
+</style>
+</head>
+<body>
+
+<h1>🎨 Canvas vs SVG 生动教学对比</h1>
+
+<div class="container">
+
+    <!-- Canvas 部分 -->
+    <section>
+        <span class="badge canvas-badge">Canvas（位图）</span>
+        <h2>Canvas 绘图</h2>
+        <canvas id="canvasDemo" width="500" height="400"></canvas>
+        
+        <div class="desc">
+            <strong>特点：</strong><br>
+            • 基于像素（位图），绘制后即“烧死”，无法单独操作图形<br>
+            • 适合游戏、复杂动画、大量粒子效果<br>
+            • 性能极高，适合每帧重绘
+        </div>
+        
+        <pre class="code">
+// JavaScript 立即执行绘图
+const ctx = canvas.getContext('2d');
+// 画布上画各种图形
+ctx.fillStyle = '#e74c3c';
+ctx.fillRect(50, 50, 100, 100);
+// 圆、线、文字、渐变、图片都靠代码绘制
+        </pre>
+
+        <script>
+            const canvas = document.getElementById('canvasDemo');
+            const ctx = canvas.getContext('2d');
+
+            // 动态动画：旋转的彩色方块 + 粒子
+            let angle = 0;
+            let particles = [];
+
+            function drawCanvas() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                // 旋转的中心方块
+                ctx.save();
+                ctx.translate(250, 150);
+                ctx.rotate(angle);
+                ctx.fillStyle = '#3498db';
+                ctx.fillRect(-60, -60, 120, 120);
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 8;
+                ctx.strokeRect(-60, -60, 120, 120);
+                ctx.restore();
+
+                // 粒子效果
+                if (Math.random() < 0.3) {
+                    particles.push({
+                        x: 250,
+                        y: 150,
+                        vx: Math.random() * 8 - 4,
+                        vy: Math.random() * 8 - 4,
+                        life: 60
+                    });
+                }
+                particles.forEach((p, i) => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.life--;
+                    ctx.fillStyle = `hsla(${p.life * 6}, 100%, 50%, ${p.life/60})`;
+                    ctx.fillRect(p.x, p.y, 12, 12);
+                    if (p.life <= 0) particles.splice(i, 1);
+                });
+
+                angle += 0.02;
+                requestAnimationFrame(drawCanvas);
+            }
+            drawCanvas();
+        </script>
+    </section>
+
+    <!-- SVG 部分 -->
+    <section>
+        <span class="badge svg-badge">SVG（矢量图）</span>
+        <h2>SVG 绘图</h2>
+        <svg id="svgDemo" width="500" height="400" viewBox="0 0 500 400">
+            <!-- 背景 -->
+            <rect width="100%" height="100%" fill="#f8f9fa"/>
+
+            <!-- 可交互的图形（DOM 元素） -->
+            <circle cx="250" cy="150" r="60" fill="#9b59b6" opacity="0.8">
+                <animateTransform attributeName="transform" type="rotate" from="0 250 150" to="360 250 150" dur="8s" repeatCount="indefinite"/>
+            </circle>
+
+            <rect x="170" y="90" width="160" height="120" fill="#e67e22" rx="15">
+                <animate attributeName="opacity" values="0.5;1;0.5" dur="4s" repeatCount="indefinite"/>
+            </rect>
+
+            <text x="250" y="350" font-size="32" text-anchor="middle" fill="#2c3e50" font-weight="bold">
+                点击我！
+            </text>
+
+            <!-- 动态添加的粒子（用 JS 操作 DOM） -->
+            <g id="svgParticles"></g>
+        </svg>
+
+        <div class="desc">
+            <strong>特点：</strong><br>
+            • 基于矢量（XML），每个图形都是 DOM 元素，可单独操作<br>
+            • 放大不失真，适合图标、图表、响应式设计<br>
+            • 支持 CSS 样式和事件监听
+        </div>
+
+        <pre class="code">
+&lt;circle cx="250" cy="150" r="60" fill="#9b59b6"&gt;
+  &lt;animateTransform type="rotate" dur="8s" repeatCount="indefinite"/&gt;
+&lt;/circle&gt;
+&lt;text onclick="alert('SVG 元素可以直接绑定事件！')"&gt;点击我！&lt;/text&gt;
+        </pre>
+
+        <script>
+            const svg = document.getElementById('svgDemo');
+            const particlesGroup = document.getElementById('svg
+
+            // SVG 文字点击事件
+            svg.querySelector('text').addEventListener('click', () => {
+                alert('✨ SVG 元素本身就是 DOM，可以直接绑定事件！');
+            });
+
+            // 动态创建粒子（演示 SVG 也可以用 JS 操作 DOM）
+            let svgAngle = 0;
+            function addSvgParticle() {
+                const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                circle.setAttribute('cx', 250);
+                circle.setAttribute('cy', 150);
+                circle.setAttribute('r', 8);
+                circle.setAttribute('fill', `hsl(${Math.random()*360}, 100%, 60%)`);
+                
+                let x = 250, y = 150;
+                const vx = Math.random() * 6 - 3;
+                const vy = Math.random() * 6 - 3;
+                let life = 60;
+
+                const anim = setInterval(() => {
+                    x += vx;
+                    y += vy;
+                    life--;
+                    circle.setAttribute('cx', x);
+                    circle.setAttribute('cy', y);
+                    circle.setAttribute('opacity', life/60);
+                    if (life <= 0) {
+                        circle.remove();
+                        clearInterval(anim);
+                    }
+                }, 30);
+
+                particlesGroup.appendChild(circle);
+            }
+
+            setInterval(() => {
+                if (Math.random() < 0.3) addSvgParticle();
+            }, 300);
+        </script>
+    </section>
+
+</div>
+
+<footer>
+    <p><strong>总结：</strong></p>
+    <p>• 需要复杂动画、游戏、大量像素操作 → 选 <strong>Canvas</strong><br>
+       • 需要可交互的矢量图标、图表、响应式图形 → 选 <strong>SVG</strong></p>
+    <p>两者可以结合使用：用 SVG 做 UI，用 Canvas 做特效，发挥各自优势！</p>
+    <p>© 2025 Canvas & SVG 教学演示</p>
+</footer>
+
+</body>
+</html>

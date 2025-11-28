@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerrymander Simulator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.7/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+            background-color: #f4f4f4;
+            color: #333;
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+        }
+        /* 游戏主容器，使用 flex 布局 */
+        #game-container {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap; /* 允许在小屏幕上换行 */
+        }
+        /* 画布容器 */
+        #canvas-container {
+            flex: 1; /* 占据剩余空间 */
+            min-width: 500px; /* 保证画布宽度 */
+        }
+        /* 侧边栏 */
+        #sidebar {
+            flex: 1;
+            min-width: 250px;
+            max-width: 350px; /* 限制最大宽度 */
+            background: #fff;
+            padding: 15px;
+            border-radius: 5px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        canvas {
+            border: 1px solid #000;
+            background: #fff;
+            margin: 10px 0; /* 调整边距 */
+            cursor: pointer; /* 提示可点击 */
+        }
+        button {
+            display: block;
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background: #2980b9;
+        }
+        /* 选区按钮样式 */
+        .district-btn {
+            background: none;
+            border: 2px solid;
+            margin: 5px 0;
+            color: #333; /* 按钮文字颜色 */
+        }
+        .district-btn:hover {
+            opacity: 0.8;
+        }
+        .district-btn.active {
+            box-shadow: 0 0 10px 3px var(--border-color); /* 高亮当前选区 */
+        }
+        img {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: 20px auto;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .caption {
+            text-align: center;
+            font-style: italic;
+            color: #7f8c8d;
+            margin-bottom: 20px;
+        }
+        /* 历史记录 */
+        .history {
+            margin-top: 20px;
+            max-height: 150px;
+            overflow-y: auto;
+            border: 1px solid #eee;
+            padding: 10px;
+        }
+        .history p {
+            margin: 5px 0;
+            font-size: 0.9em;
+        }
+        /* 音乐播放器 */
+        .music-player {
+            margin: 20px 0;
+            text-align: center;
+        }
+        .music-player audio {
+            width: 100%;
+            max-width: 400px;
+        }
+        select {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        #result {
+            margin: 10px 0;
+            font-weight: bold;
+            font-size: 1.1em;
+            padding: 10px;
+            background: #eaf5ff;
+            border-left: 5px solid #3498db;
+        }
+        .math {
+            text-align: center;
+            font-size: 1.2em;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>Gerrymander Simulator (蝾螈选区模拟器)</h1>
+    <p>这是一个交互式小游戏，展示蝾螈选区（gerrymandering）的数学原理。你将划分一个10x10网格地图，每个格子随机分配0-10人口，政治偏好为红党（Red）或蓝党（Blue）。点击格子将其分配到5个选区（用不同颜色边框表示）中的一个。在每个选区中，获得多数支持（>50%）的政党赢得该选区，赢得最多选区的政党将赢得最终胜利。地图在每次“重置地图”后固定，结果会随着你的分配动态更新，历史记录会保存你每次完成划分后的尝试。探索如何通过不同的划分方式来操控选举结果！</p>
+
+    <div id="game-container">
+        <div id="canvas-container">
+            <label for="view-mode">选择视图：</label>
+            <select id="view-mode">
+                <option value="overlay">叠加地图 (政治倾向+选区划分)</option>
+                <option value="political">政治立场分布图 (红/蓝点)</option>
+                <option value="population">人口密度图 (颜色深浅)</option>
+                <option value="country">国家地图 (仅网格+选区划分)</option>
+            </select>
+            <canvas id="gameCanvas" width="500" height="500"></canvas>
+            <div id="result">当前结果：尚未分配所有格子</div>
+        </div>
+        <div id="sidebar">
+            <h3>控制面板</h3>
+            <p>点击下方按钮选择要分配的选区，然后在左侧地图上点击格子进行分配。</p>
+            <button id="district0" class="district-btn active" style="border-color: yellow; --border-color: yellow;">选区 1 (黄色)</button>
+            <button id="district1" class="district-btn" style="border-color: green; --border-color: green;">选区 2 (绿色)</button>
+            <button id="district2" class="district-btn" style="border-color: cyan; --border-color: cyan;">选区 3 (青色)</button>
+            <button id="district3" class="district-btn" style="border-color: magenta; --border-color: magenta;">选区 4 (紫色)</button>
+            <button id="district4" class="district-btn" style="border-color: gray; --border-color: gray;">选区 5 (灰色)</button>
+            <button id="reset">重置地图 (生成新的人口和政治分布)</button>
+            <div class="history">
+                <h4>尝试历史 (最近5次)</h4>
+                <div id="history-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <h2>历史背景</h2>
+    <p>“蝾螈选区”（Gerrymandering）一词起源于1812年的美国马萨诸塞州。时任州长埃尔布里奇·格里（Elbridge Gerry）签署了一项法案，重新划分了该州的参议院选区。其中一个选区的形状被批评者认为极其扭曲，酷似一只蝾螈（Salamander）。讽刺漫画家将格里（Gerry）的姓氏与“蝾螈”（Salamander）一词结合，创造了“Gerry-mander”这个词，用以形容这种为了特定政治利益而操纵选区划分的行为。以下为相关历史图片（来源：Wikimedia Commons）：</p>
+    <img src="https://upload.wikimedia.org/wikipedia/commons/9/96/The_Gerry-Mander_Edit.png" alt="The Gerry-Mander">
+    <div class="caption">"The Gerry-Mander" - 1812年波士顿公报上的著名讽刺漫画，展示了扭曲如蝾螈的选区形状。</div>
+    <img src="https://upload.wikimedia.org/wikipedia/commons/7/75/Gerrymander_cartoon_1812.jpg" alt="Governor Elbridge Gerry Cartoon">
+    <div class="caption">另一幅描绘埃尔布里奇·格里州长与“格里蝾螈”的漫画。</div>
+    <img src="https://upload.wikimedia.org/wikipedia/commons/9/95/Essex_County%2C_Massachusetts_1812_districts.png" alt="Essex South District Monster">
+    <div class="caption">1812年马萨诸塞州埃塞克斯郡（Essex County）选区划分图，这个不规则的形状启发了“蝾螈”的比喻。</div>
+
+    <h2>古典音乐</h2>
+    <p>为增强思考氛围，提供以下可点击播放的古典音乐（来源：Free Music Archive，支持循环播放）：</p>
+    <div class="music-player">
+        <audio controls loop autoplay>
+            <source src="https://files.freemusicarchive.org/storage-freemusicarchive-org/music/no_curator/Scott_Holmes/Scott_Holmes_-_Classical/Scott_Holmes_-_Classical_Guitar.mp3" type="audio/mpeg">
+            Your browser does not support the audio element.
+        </audio>
+        <p>Scott Holmes - Classical Guitar (Free Music Archive) - 自动播放</p>
+    </div>
+    <div class="music-player">
+        <audio controls loop>
+            <source src="https://files.freemusicarchive.org/storage-freemusicarchive-org/music/no_curator/Komiku/Its_time_for_adventure_/Komiku_-_Classical_Adventure.mp3" type="audio/mpeg">
+            Your browser does not support the audio element.
+        </audio>
+        <p>Komiku - Classical Adventure (Free Music Archive) - 点击播放</p>
+    </div>
+
+    <h2>数学原理</h2>
+    <p>选区划分本质上是一个复杂的组合优化问题。目标是将一个地理区域 $\Omega \subset \mathbb{R}^2$ 划分为 $k$ 个互不重叠的子区域（选区） $\Omega_1, \dots, \Omega_k$，同时满足一系列约束条件，如：</p>
+    <ul>
+        <li><strong>人口均衡：</strong> 每个选区的人口应大致相等（“一人一票”原则）。</li>
+        <li><strong>地理连通性：</strong> 每个选区必须是单一的、连通的区域。</li>
+        <li><strong>紧凑性：</strong> 选区的形状应尽可能“紧凑”，避免极端拉伸或扭曲。</li>
+    </ul>
+    <p>蝾螈选区正是利用了这些约束（尤其是紧凑性）的模糊性，通过两种主要策略来操纵选举结果：</p>
+    <ol>
+        <li><strong>“打包”(Packing)：</strong> 将尽可能多的敌对党派支持者集中“打包”到少数几个选区中，让他们在这些选区以极高票数获胜，但在其他大多数选区中失去影响力。</li>
+        <li><strong>“裂解”(Cracking)：</strong> 将敌对党派的支持者群体“裂解”分散到多个选区中，使他们在每个选区中都无法形成多数，从而“浪费”掉他们的选票。</li>
+    </ol>
+    <p>为了量化选区划分的不公平性，学者们提出了“效率差距”（Efficiency Gap, EG）公式：</p>
+    <div class="math">
+        $$ EG = \frac{|\text{总浪费选票}_A - \text{总浪费选票}_B|}{\text{总投票数}} $$
+    </div>
+    <p>其中，“浪费选票”包括：(1) 在所有失败选区中的选票；(2) 在所有获胜选区中，超过50%门槛的多余选票。较高的EG值（例如，通常认为 > 7%）可能暗示存在不公平的蝾螈选区。这个小游戏可以让你直观地体验到“打包”和“裂解”策略是如何影响最终结果的。</p>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const GRID_SIZE = 10;
+        const CELL_SIZE = canvas.width / GRID_SIZE; // 50
+        const NUM_DISTRICTS = 5;
+        const COLORS = {
+            Red: '#e74c3c',  // 红色 A党
+            Blue: '#3498db', // 蓝色 B党
+            Neutral: '#fdfdfd', // 格子背景
+            GridLine: '#ddd',
+            Districts: ['#f1c40f', '#2ecc71', '#1abc9c', '#9b59b6', '#7f8c8d'] // 选区颜色
+        };
+
+        // 游戏状态
+        let populationGrid = [];
+        let redVotesGrid = [];
+        let blueVotesGrid = [];
+        let districts = []; // -1: 未分配, 0-4: 选区ID
+        let currentDistrict = 0;
+        let history = JSON.parse(localStorage.getItem('gerryHistory') || '[]');
+        let viewMode = 'overlay';
+        let mapSeed = Math.random(); // 用于固定地图的种子
+
+        /**
+         * 一个简单的伪随机数生成器 (PRNG)，用于在重置前固定地图
+         * @param {number} seed - 种子
+         * @returns {function} - 返回一个生成 [0, 1) 之间随机数的函数
+         */
+        function seededRandom(seed) {
+            let m_w = (123456789 + seed) & 0xffffffff;
+            let m_z = (987654321 - seed) & 0xffffffff;
+            const mask = 0xffffffff;
+            return function() {
+                m_z = (36969 * (m_z & 65535) + (m_z >> 16)) & mask;
+                m_w = (18000 * (m_w & 65535) + (m_w >> 16)) & mask;
+                let result = ((m_z << 16) + (m_w & 65535)) & mask;
+                result /= 4294967296;
+                return result + 0.5;
+            }
+        }
+        let rand = seededRandom(mapSeed);
+
+        // 初始化所有网格数据
+        function initGrids() {
+            rand = seededRandom(mapSeed); // 重置随机数生成器
+            populationGrid = Array.from({length: GRID_SIZE}, () => Array(GRID_SIZE).fill(0));
+            redVotesGrid = Array.from({length: GRID_SIZE}, () => Array(GRID_SIZE).fill(0));
+            blueVotesGrid = Array.from({length: GRID_SIZE}, () => Array(GRID_SIZE).fill(0));
+            districts = Array.from({length: GRID_SIZE}, () => Array(GRID_SIZE).fill(-1));
+            
+            for (let i = 0; i < GRID_SIZE; i++) {
+                for (let j = 0; j < GRID_SIZE; j++) {
+                    // 人口在 0 到 10 之间
+                    const pop = Math.floor(rand() * 11); 
+                    populationGrid[i][j] = pop;
+                    
+                    // 红色选票是 0 到 pop 之间的随机数
+                    const red = Math.floor(rand() * (pop + 1));
+                    redVotesGrid[i][j] = red;
+                    blueVotesGrid[i][j] = pop - red;
+                }
+            }
+            updateResult(); // 重置结果显示
+            drawGrid(viewMode); // 重新绘制
+        }
+
+        // 绘制主网格
+        function drawGrid(mode) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const dotRadius = 3;
+            const dotPadding = 5;
+
+            for (let i = 0; i < GRID_SIZE; i++) {
+                for (let j = 0; j < GRID_SIZE; j++) {
+                    const x = j * CELL_SIZE;
+                    const y = i * CELL_SIZE;
+                    const pop = populationGrid[i][j];
+                    const red = redVotesGrid[i][j];
+                    const blue = blueVotesGrid[i][j];
+
+                    // 1. 绘制格子背景 (根据不同模式)
+                    ctx.fillStyle = COLORS.Neutral;
+                    if (mode === 'population') {
+                        // 人口密度图: 绿色，透明度随人口变化
+                        ctx.fillStyle = `rgba(46, 204, 113, ${pop / 10})`;
+                    } else if (mode === 'political') {
+                        // 政治倾向图: 红蓝“赢家通吃”
+                        if (red > blue) ctx.fillStyle = 'rgba(231, 76, 60, 0.5)';
+                        else if (blue > red) ctx.fillStyle = 'rgba(52, 152, 219, 0.5)';
+                        else ctx.fillStyle = 'rgba(200, 200, 200, 0.5)';
+                    }
+                    ctx.fillRect(x, y, CELL_SIZE, CELL_SIZE);
+                    
+                    // 2. 绘制点 (政治或叠加)
+                    if (mode === 'political' || mode === 'overlay') {
+                        let dotsDrawn = 0;
+                        for (let p = 0; p < red; p++) {
+                            drawDot(x, y, COLORS.Red, dotRadius, dotPadding, rand);
+                        }
+                        for (let p = 0; p < blue; p++) {
+                            drawDot(x, y, COLORS.Blue, dotRadius, dotPadding, rand);
+                        }
+                    }
+
+                    // 3. 绘制网格线
+                    ctx.strokeStyle = COLORS.GridLine;
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect(x, y, CELL_SIZE, CELL_SIZE);
+
+                    // 4. 绘制选区边框 (叠加或国家)
+                    if (districts[i][j] !== -1 && (mode === 'overlay' || mode === 'country')) {
+                        ctx.strokeStyle = COLORS.Districts[districts[i][j]];
+                        ctx.lineWidth = 4; // 加粗边框
+                        ctx.strokeRect(x + 2, y + 2, CELL_SIZE - 4, CELL_SIZE - 4);
+                    }
+                }
+            }
+        }
+        
+        // 辅助函数：在格子里随机位置画点
+        function drawDot(cellX, cellY, color, radius, padding, randomFunc) {
+            // 使用 randomFunc 确保点的位置在重绘时固定
+            const x = cellX + padding + randomFunc() * (CELL_SIZE - 2 * padding - 2 * radius);
+            const y = cellY + padding + randomFunc() * (CELL_SIZE - 2 * padding - 2 * radius);
+            
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(x + radius, y + radius, radius, 0, 2 * Math.PI);
+            ctx.fill();
+        }
+
+        // 计算赢家
+        function calculateWinner() {
+            // 检查是否所有格子都已分配
+            if (districts.flat().includes(-1)) {
+                return { winners: Array(NUM_DISTRICTS).fill('N/A'), overall: '尚未分配所有格子', completed: false };
+            }
+
+            let districtWinners = [];
+            let redDistricts = 0;
+            let blueDistricts = 0;
+            let tieDistricts = 0;
+
+            for (let d = 0; d < NUM_DISTRICTS; d++) {
+                let redVotes = 0;
+                let blueVotes = 0;
+                let districtPop = 0;
+
+                for (let i = 0; i < GRID_SIZE; i++) {
+                    for (let j = 0; j < GRID_SIZE; j++) {
+                        if (districts[i][j] === d) {
+                            redVotes += redVotesGrid[i][j];
+                            blueVotes += blueVotesGrid[i][j];
+                            districtPop += populationGrid[i][j];
+                        }
+                    }
+                }
+                
+                // 如果选区没有分配任何格子（或人口为0），则为平局
+                if (districtPop === 0 || redVotes === blueVotes) {
+                    districtWinners.push('Tie');
+                    tieDistricts++;
+                } else if (redVotes > blueVotes) {
+                    districtWinners.push('Red');
+                    redDistricts++;
+                } else {
+                    districtWinners.push('Blue');
+                    blueDistricts++;
+                }
+            }
+
+            // 计算总赢家
+            let overallWinner = '平局 (Tie)';
+            if (redDistricts > blueDistricts) {
+                overallWinner = '红党 (Red) 获胜';
+            } else if (blueDistricts > redDistricts) {
+                overallWinner = '蓝党 (Blue) 获胜';
+            }
+
+            return { 
+                winners: districtWinners, 
+                overall: `${overallWinner} (红: ${redDistricts}, 蓝: ${blueDistricts}, 平: ${tieDistricts})`,
+                completed: true 
+            };
+        }
+
+        // 更新结果显示
+        function updateResult() {
+            const result = calculateWinner();
+            const resultEl = document.getElementById('result');
+            
+            let districtText = result.winners.map((w, i) => {
+                let color = 'gray';
+                if (w === 'Red') color = COLORS.Red;
+                if (w === 'Blue') color = COLORS.Blue;
+                return `<span style="color: ${color}; font-weight: bold;">${i+1}:${w}</span>`;
+            }).join(', ');
+            
+            resultEl.innerHTML = `当前结果：<br>选区: [${districtText}]<br><b>整体: ${result.overall}</b>`;
+
+            // 如果完成了一次划分，保存到历史
+            if (result.completed) {
+                const historyEntry = `尝试 ${history.length + 1}: ${result.overall}`;
+                history.push(historyEntry);
+                localStorage.setItem('gerryHistory', JSON.stringify(history));
+                updateHistory();
+            }
+        }
+
+        // 更新历史记录
+        function updateHistory() {
+            const historyList = document.getElementById('history-list');
+            historyList.innerHTML = '';
+            // 只显示最近5条
+            history.slice(-5).reverse().forEach(h => {
+                const p = document.createElement('p');
+                p.textContent = h;
+                historyList.appendChild(p);
+            });
+        }
+
+        // ---- 事件监听 ----
+
+        // 视图模式切换
+        document.getElementById('view-mode').addEventListener('change', (e) => {
+            viewMode = e.target.value;
+            drawGrid(viewMode);
+        });
+
+        // 重置按钮
+        document.getElementById('reset').addEventListener('click', () => {
+            mapSeed = Math.random(); // 生成新地图
+            initGrids();
+            drawGrid(viewMode);
+            // 重置历史记录？不，历史记录是跨地图的尝试
+        });
+
+        // 选区按钮
+        const districtButtons = document.querySelectorAll('.district-btn');
+        for (let d = 0; d < NUM_DISTRICTS; d++) {
+            document.getElementById(`district${d}`).addEventListener('click', () => {
+                currentDistrict = d;
+                // 更新按钮高亮
+                districtButtons.forEach(btn => btn.classList.remove('active'));
+                document.getElementById(`district${d}`).classList.add('active');
+            });
+        }
+
+        // 画布点击
+        canvas.addEventListener('click', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            // 转换到网格坐标
+            const i = Math.floor(y / CELL_SIZE);
+            const j = Math.floor(x / CELL_SIZE);
+
+            if (i >= 0 && i < GRID_SIZE && j >= 0 && j < GRID_SIZE) {
+                // 分配选区
+                districts[i][j] = currentDistrict;
+                // 重新绘制 (只重绘选区边框即可，但为简单起见，重绘整个网格)
+                drawGrid(viewMode);
+                // 动态计算结果
+                updateResult();
+            }
+        });
+
+        // ---- 初始化 ----
+        initGrids();
+        updateHistory();
+        document.getElementById('district0').classList.add('active'); // 默认高亮第一个
+        
+    </script>
+
+    <script type="text/x-mathjax-config">
+        MathJax.Hub.Config({
+            tex2jax: {inlineMath: [['$','$'], ['\\(','\\)']]},
+            "HTML-CSS": { linebreaks: { automatic: true } },
+            SVG: { linebreaks: { automatic: true } }
+        });
+    </script>
+</body>
+</html>

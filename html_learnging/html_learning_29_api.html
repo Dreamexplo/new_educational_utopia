@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTML 调用 API 演示</title>
+    <style>
+        /* 1. 基础页面样式 */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            line-height: 1.7;
+            background-color: #f7f9fc;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 20px auto;
+            padding: 25px 35px;
+            background-color: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.07);
+        }
+
+        /* 2. 标题和文本 */
+        h1 {
+            color: #0056b3;
+            border-bottom: 3px solid #007bff;
+            padding-bottom: 10px;
+        }
+        h2 {
+            color: #1a73e8;
+            margin-top: 40px;
+            border-bottom: 1px solid #dee2e6;
+            padding-bottom: 8px;
+        }
+        p {
+            font-size: 16px;
+            color: #495057;
+        }
+
+        /* 3. 代码和高亮框 */
+        code {
+            background-color: #e9ecef;
+            color: #c7254e;
+            padding: 3px 7px;
+            border-radius: 5px;
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace;
+        }
+        pre {
+            background-color: #282c34; /* 暗色背景 */
+            color: #abb2bf; /* 浅色文本 */
+            padding: 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace;
+            font-size: 0.95em;
+        }
+        pre .comment { color: #6a9955; /* 绿色注释 */ }
+        pre .keyword { color: #c678dd; /* 紫色关键字 */ }
+        pre .string { color: #98c379; /* 绿色字符串 */ }
+        pre .function { color: #61afef; /* 蓝色函数名 */ }
+        pre .error { color: #f44747; /* 红色错误 */ }
+
+        .note {
+            background-color: #fffbe6;
+            border-left: 5px solid #f0ad4e;
+            padding: 15px 20px;
+            margin: 25px 0;
+            border-radius: 0 8px 8px 0;
+        }
+
+        /* 4. 演示区域样式 */
+        .demo-stage {
+            background-color: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 25px;
+            margin-top: 20px;
+            min-height: 150px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .demo-button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.1s ease;
+        }
+        .demo-button:hover {
+            background-color: #0056b3;
+        }
+        .demo-button:active {
+            transform: scale(0.98);
+        }
+
+        /* 5. 结果显示样式 */
+        #result-container {
+            width: 100%;
+            margin-top: 20px;
+        }
+        #loading-message {
+            text-align: center;
+            font-style: italic;
+            color: #666;
+        }
+        .quote-box {
+            background-color: #ffffff;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+            transition: opacity 0.5s ease;
+        }
+        .quote-box p {
+            margin: 0;
+            font-size: 1.2em;
+            color: #222;
+        }
+        .quote-box .author {
+            text-align: right;
+            margin-top: 15px;
+            font-style: italic;
+            font-weight: bold;
+            color: #0056b3;
+        }
+        .error-message {
+            color: #d9534f;
+            font-weight: bold;
+            text-align: center;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>HTML 如何调用 API (可视化演示)</h1>
+
+        <h2>1. 什么是 API？</h2>
+        <p>
+            <strong>API (Application Programming Interface)</strong>，即应用程序编程接口。
+            你可以把它想象成一个餐厅的“服务员”。
+        </p>
+        <ul>
+            <li><strong>你 (客户端):</strong> 想要一份“宫保鸡丁”（数据）。</li>
+            <li><strong>HTML/CSS (菜单):</strong> 向你展示了可以点什么，以及一个“点餐”按钮。</li>
+            <li><strong>JavaScript (你点的动作):</strong> 你点击按钮，告诉“服务员”你的请求。</li>
+            <li><strong>服务员 (API):</strong> 接收你的请求，去后厨（服务器）取餐。</li>
+            <li><strong>后厨 (服务器):</strong> 准备好“宫保鸡丁”（数据）。</li>
+            <li><strong>服务员 (API):</strong> 把热腾腾的菜（JSON 数据）端回给你。</li>
+            <li><strong>JavaScript (享用):</strong> 拿到菜后，把它摆在你的桌子（网页）上。</li>
+        </ul>
+        <div class="note">
+            <strong>重要澄清：</strong> HTML 本身<strong>不能</strong>调用 API。HTML 负责 <strong>结构</strong>（比如显示一个按钮），而 <strong>JavaScript</strong> 负责 <strong>行为</strong>（比如点击按钮后去“获取数据”）。
+        </div>
+
+        <h2>2. 🚀 实时演示：调用开源 API (Quotable)</h2>
+        <p>
+            我们将使用一个免费的开源 API：<a href="https://quotable.io" target="_blank">Quotable</a>。它会随机返回一条名人名言。
+        </p>
+        <p>
+            点击下面的按钮，JavaScript 就会去调用这个 API，并将返回的数据（名言和作者）显示在下方的框中。
+        </p>
+        
+        <div class="demo-stage">
+            <button id="fetchButton" class="demo-button">获取一条新名言</button>
+            
+            <div id="result-container">
+                <div id="loading-message" style="display: none;">
+                    正在从 API 获取数据...
+                </div>
+                
+                <div id="quote-display">
+                    <div class="quote-box" style="text-align: center; color: #888;">
+                        (数据将显示在这里)
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <h2>3. 💻 代码讲解：JavaScript 如何实现</h2>
+        <p>
+            我们使用现代 JavaScript 的 <code>fetch</code> API 来实现这个功能。下面是控制上方演示的完整代码：
+        </p>
+        <pre>
+<span class="comment">// 1. 找到 HTML 中的关键元素</span>
+<span class="keyword">const</span> fetchButton = document.getElementById(<span class="string">'fetchButton'</span>);
+<span class="keyword">const</span> quoteDisplay = document.getElementById(<span class="string">'quote-display'</span>);
+<span class="keyword">const</span> loadingMessage = document.getElementById(<span class="string">'loading-message'</span>);
+
+<span class="comment">// 2. 定义 API 的地址 (Endpoint)</span>
+<span class="keyword">const</span> API_URL = <span class="string">'https://api.quotable.io/random'</span>;
+
+<span class="comment">// 3. 创建一个函数来获取数据</span>
+<span class="keyword">async</span> <span class="keyword">function</span> <span class="function">getQuote</span>() {
+    
+    <span class="comment">// 3.1 显示“加载中”并清空上次结果</span>
+    loadingMessage.style.display = <span class="string">'block'</span>;
+    quoteDisplay.innerHTML = <span class="string">''</span>;
+
+    <span class="keyword">try</span> {
+        <span class="comment">// 3.2 使用 fetch 发送“GET”请求到 API 地址</span>
+        <span class="keyword">const</span> response = <span class="keyword">await</span> fetch(API_URL);
+
+        <span class="comment">// 3.3 检查请求是否成功 (例如 200 OK)</span>
+        <span class="keyword">if</span> (!response.ok) {
+            <span class="keyword">throw</span> <span class="keyword">new</span> Error(<span class="string">`网络响应错误: ${response.status}`</span>);
+        }
+
+        <span class="comment">// 3.4 将返回的 JSON 文本数据转换为 JavaScript 对象</span>
+        <span class="keyword">const</span> data = <span class="keyword">await</span> response.json();
+
+        <span class="comment">// 3.5 (核心) 将数据渲染为 HTML，并放入页面</span>
+        displayQuote(data);
+
+    } <span class="keyword">catch</span> (error) {
+        <span class="comment">// 3.6 如果过程中出现任何错误（如断网）</span>
+        displayError(error.message);
+    } <span class="keyword">finally</span> {
+        <span class="comment">// 3.7 无论成功还是失败，最后都隐藏“加载中”</span>
+        loadingMessage.style.display = <span class="string">'none'</span>;
+    }
+}
+
+<span class="comment">// 4. 专门用于显示数据的函数</span>
+<span class="keyword">function</span> <span class="function">displayQuote</span>(data) {
+    <span class="comment">// 创建 HTML 结构</span>
+    <span class="keyword">const</span> htmlContent = `
+        &lt;div class="quote-box"&gt;
+            &lt;p&gt;“${data.content}”&lt;/p&gt;
+            &lt;p class="author"&gt;— ${data.author}&lt;/p&gt;
+        &lt;/div&gt;
+    `;
+    <span class="comment">// 将 HTML 放入容器</span>
+    quoteDisplay.innerHTML = htmlContent;
+}
+
+<span class="comment">// 5. 专门用于显示错误的函数</span>
+<span class="keyword">function</span> <span class="function">displayError</span>(message) {
+    quoteDisplay.innerHTML = `&lt;div class="error-message"&gt;获取失败: ${message}&lt;/div&gt;`;
+}
+
+<span class="comment">// 6. (关键) 给按钮绑定一个点击事件监听器</span>
+fetchButton.addEventListener(<span class="string">'click'</span>, getQuote);
+</pre>
+
+    </div>
+
+    <script>
+        // 1. 找到 HTML 中的关键元素
+        const fetchButton = document.getElementById('fetchButton');
+        const quoteDisplay = document.getElementById('quote-display');
+        const loadingMessage = document.getElementById('loading-message');
+
+        // 2. 定义 API 的地址 (Endpoint)
+        const API_URL = 'https://api.quotable.io/random';
+
+        // 3. 创建一个函数来获取数据
+        // (使用 async/await 语法，这是现代 JS 中处理异步的标准方式)
+        async function getQuote() {
+            
+            // 3.1 显示“加载中”并清空上次结果
+            loadingMessage.style.display = 'block';
+            quoteDisplay.innerHTML = ''; // 清空旧内容
+
+            try {
+                // 3.2 使用 fetch 发送“GET”请求到 API 地址
+                // await 会“暂停”函数执行，直到网络请求完成
+                const response = await fetch(API_URL);
+
+                // 3.3 检查请求是否成功 (例如 200 OK)
+                if (!response.ok) {
+                    // 如果服务器返回 404, 500 等错误，则抛出一个异常
+                    throw new Error(`网络响应错误: ${response.status}`);
+                }
+
+                // 3.4 将返回的 JSON 文本数据转换为 JavaScript 对象
+                // response.json() 也是一个异步操作，所以也用 await
+                const data = await response.json();
+
+                // 3.5 (核心) 将数据渲染为 HTML，并放入页面
+                displayQuote(data);
+
+            } catch (error) {
+                // 3.6 如果过程中出现任何错误（如断网、API 挂了、JS 语法错了等）
+                console.error('获取数据时出错:', error);
+                displayError(error.message);
+            } finally {
+                // 3.7 无论成功还是失败，finally 块中的代码总会执行
+                // 隐藏“加载中”提示
+                loadingMessage.style.display = 'none';
+            }
+        }
+
+        // 4. 专门用于显示数据的函数
+        function displayQuote(data) {
+            // data 对象看起来像这样: { content: "...", author: "..." }
+            
+            // 创建 HTML 结构
+            const htmlContent = `
+                <div class="quote-box">
+                    <p>“${data.content}”</p>
+                    <p class="author">— ${data.author}</p>
+                </div>
+            `;
+            // 将 HTML 放入容器
+            quoteDisplay.innerHTML = htmlContent;
+        }
+
+        // 5. 专门用于显示错误的函数
+        function displayError(message) {
+            quoteDisplay.innerHTML = `<div class="error-message">抱歉，获取失败: ${message}</div>`;
+        }
+
+        // 6. (关键) 给按钮绑定一个点击事件监听器
+        // 当用户点击 ID 为 'fetchButton' 的按钮时，执行 getQuote 函数
+        fetchButton.addEventListener('click', getQuote);
+
+    </script>
+
+</body>
+</html>

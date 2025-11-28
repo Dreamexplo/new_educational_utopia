@@ -1,0 +1,1116 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>逻辑门迷宫 — 单文件游戏</title>
+    <style>
+        :root {
+            --bg: #0b1220;
+            --panel: #0f1724;
+            --tile: #1b2a44;
+            --highlight: #ffd166;
+            --ok: #4caf50;
+            --bad: #ef5350;
+            --info: #00bcd4;
+            --warn: #ff9800;
+        }
+
+        html, body {
+            height: 100%;
+            margin: 0;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans CJK SC', 'PingFang SC';
+            background: linear-gradient(180deg, #071029, #0b1220);
+            color: #e6eef8;
+            transition: all 0.3s ease;
+        }
+
+        #game-wrap {
+            max-width: 1000px;
+            margin: 18px auto;
+            padding: 12px;
+            border-radius: 12px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.01));
+            box-shadow: 0 10px 30px rgba(2, 6, 23, 0.6);
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        h1 {
+            font-size: 18px;
+            margin: 0;
+        }
+
+        .controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        button {
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            background: rgba(255, 255, 255, 0.08);
+            color: inherit;
+            cursor: pointer;
+            transition: background 0.2s;
+            white-space: nowrap;
+        }
+
+        button:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        #canvas {
+            display: block;
+            width: 100%;
+            height: 640px;
+            border-radius: 8px;
+            background: #081223;
+            margin-bottom: 8px;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .hud {
+            display: flex;
+            gap: 14px;
+            align-items: center;
+        }
+
+        .stat {
+            font-weight: 700;
+            color: var(--highlight);
+        }
+
+        .level-info {
+            font-weight: 700;
+            color: var(--info);
+        }
+
+        footer {
+            margin-top: 8px;
+            font-size: 13px;
+            color: #bcd;
+        }
+
+        .legend {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 6px;
+        }
+
+        .legend .item {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            padding: 4px 0;
+        }
+
+        .chip {
+            width: 18px;
+            height: 18px;
+            border-radius: 4px;
+        }
+
+        /* 关卡编辑器样式 */
+        #editor-panel {
+            margin-top: 15px;
+            padding: 10px;
+            border: 1px dashed rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        #editor-panel.hidden {
+            display: none;
+        }
+
+        #editor-panel h3 {
+            margin: 0 0 10px 0;
+            font-size: 16px;
+            color: var(--warn);
+        }
+
+        #editor-controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+
+        #editor-controls select, #editor-controls input {
+            padding: 6px;
+            border-radius: 4px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: var(--panel);
+            color: inherit;
+            font-size: 14px;
+        }
+        
+        #editor-controls label {
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        #editor-textarea {
+            width: 100%;
+            min-height: 150px;
+            border-radius: 4px;
+            padding: 8px;
+            background: #000;
+            color: var(--ok);
+            font-family: monospace;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            resize: vertical;
+        }
+
+        .gate-config-panel {
+            margin-top: 10px;
+            padding: 8px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 13px;
+        }
+
+        @media (max-width: 640px) {
+            #canvas {
+                height: 520px;
+            }
+
+            header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 8px;
+            }
+
+            .controls {
+                width: 100%;
+                justify-content: space-between;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="game-wrap">
+        <header>
+            <h1>逻辑门迷宫（Logic-Gate Maze）</h1>
+            <div class="controls">
+                <div class="hud">
+                    <div class="level-info">关卡: <span id="levelNum" class="stat">1</span> / 15</div>
+                    <div>携带位: <span id="carried" class="stat">0</span></div>
+                    <div>步骤: <span id="steps" class="stat">0</span></div>
+                </div>
+                <button id="nextLevelBtn" style="display: none;">下一关 &gt;</button>
+                <button id="restartBtn">重新开始</button>
+                <button id="editorToggleBtn">关卡编辑器</button>
+            </div>
+        </header>
+
+        <canvas id="canvas" width="960" height="640"></canvas>
+
+        <div id="editor-panel" class="hidden">
+            <h3>🔨 关卡编辑器模式</h3>
+            <div id="editor-controls">
+                <label> 尺寸: <input type="text" id="editor-size" value="16x10" style="width: 60px;"> </label>
+                <label> 默认元件: 
+                    <select id="editor-tile-type">
+                        <option value="0">空地 (0)</option>
+                        <option value="1">墙 (1)</option>
+                        <option value="S">起点 (S)</option>
+                        <option value="E">出口 (E)</option>
+                        <option value="I">输入开关 (I)</option>
+                        <option value="G">逻辑门 (G)</option>
+                    </select>
+                </label>
+                <button id="apply-editor-btn">加载地图</button>
+                <button id="export-editor-btn">导出地图</button>
+            </div>
+            <textarea id="editor-textarea" placeholder="在此粘贴地图字符串..."></textarea>
+            <div class="gate-config-panel">点击画布上的 **G** 门或 **I** 开关，可以在此下方配置其类型和内置位（编辑器允许修改，游戏中 G 不可交互）。</div>
+        </div>
+
+        <footer>
+            <div>说明：你控制的角色携带一个二进制位（0 或 1）。经过逻辑门（G）会根据门的类型与内置位改变携带位。玩家可以在开关（I）处交互切换开关，从而改变或设置当前携带位。目标是从起点走到出口时，携带位为 <strong>1</strong>。 </div>
+            <div class="legend">
+                <div class="item"><div class="chip" style="background:#0f2746"></div> 空地</div>
+                <div class="item"><div class="chip" style="background:#2b3b57"></div> 墙</div>
+                <div class="item"><div class="chip" style="background:#ff9800"></div> 起点 (S)</div>
+                <div class="item"><div class="chip" style="background:#ffd166"></div> 输入开关 (I:0/1)</div>
+                <div class="item"><div class="chip" style="background:#9ae6b4"></div> 逻辑门 (G:Type/Bit)</div>
+                <div class="item"><div class="chip" style="background:#4caf50"></div> 出口 (E, 成功需携带位=1)</div>
+            </div>
+            <div style="margin-top:8px">操作：方向键 / WASD 移动，空格 交互（只用于切换开关位）。</div>
+        </footer>
+    </div>
+
+    <script>
+        (function() {
+            const canvas = document.getElementById('canvas');
+            const ctx = canvas.getContext('2d');
+            const W = canvas.width, H = canvas.height;
+
+            // DOM
+            const levelNumEl = document.getElementById('levelNum');
+            const carriedEl = document.getElementById('carried');
+            const stepsEl = document.getElementById('steps');
+            const restartBtn = document.getElementById('restartBtn');
+            const nextLevelBtn = document.getElementById('nextLevelBtn');
+            const editorToggleBtn = document.getElementById('editorToggleBtn');
+            const editorPanel = document.getElementById('editor-panel');
+            const applyEditorBtn = document.getElementById('apply-editor-btn');
+            const exportEditorBtn = document.getElementById('export-editor-btn');
+            const editorTextarea = document.getElementById('editor-textarea');
+            const editorTileType = document.getElementById('editor-tile-type');
+            const editorSize = document.getElementById('editor-size');
+
+            // --- 核心游戏状态 ---
+            let level = {
+                cols: 16, rows: 10, tile: 56,
+                map: [], player: null, steps: 0,
+                exit: null, current: 1
+            };
+            const gates = new Map();
+            const switches = new Map();
+            let isEditing = false;
+            let gamePaused = false;
+            const TOTAL_LEVELS = 15;
+            let fogEnabled = true; // <-- 【新增】迷雾状态
+
+            // --- 门逻辑与配置 ---
+            // 仅保留四种
+            const GATE_TYPES = ['AND', 'OR', 'NOT', 'XOR'];
+            const GATE_COLORS = {
+                'AND': '#64b5f6', 'OR': '#ffb74d', 'XOR': '#f06292',
+                'NOT': '#81c784'
+            };
+
+            function evalGate(a, g) {
+                const b = g.bit;
+                let out = a;
+                switch (g.type) {
+                    case 'AND': out = a & b; break;
+                    case 'OR': out = a | b; break;
+                    case 'XOR': out = a ^ b; break;
+                    case 'NOT': out = a ^ 1; break; // NOT ignores g.bit
+                }
+                return out;
+            }
+
+            // --- 音效系统 (Web Audio API) ---
+            let audioCtx;
+            let sfxLoaded = false;
+            try {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                sfxLoaded = true;
+            } catch (e) {
+                console.warn('Web Audio API 不可用，禁用音效。');
+            }
+
+            function playSFX(freq, duration, type = 'square', volume = 0.5) {
+                if (!sfxLoaded) return;
+                const o = audioCtx.createOscillator();
+                const g = audioCtx.createGain();
+                o.type = type;
+                o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                o.connect(g);
+                g.connect(audioCtx.destination);
+                g.gain.setValueAtTime(volume, audioCtx.currentTime);
+                g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+                o.start();
+                o.stop(audioCtx.currentTime + duration);
+            }
+
+            // --- 工具 ---
+            function key(c, r) { return c + ',' + r }
+
+            // --- 【新增】迷雾可见性检查 (冯诺依曼邻域) ---
+            function isVisible(c, r) {
+                if (!fogEnabled || isEditing) return true;
+                if (!level.player) return true; // Failsafe
+
+                const px = level.player.x;
+                const py = level.player.y;
+
+                // 检查自身及上下左右
+                if (c === px && r === py) return true; // Self
+                if (c === px && r === py - 1) return true; // North
+                if (c === px && r === py + 1) return true; // South
+                if (c === px - 1 && r === py) return true; // West
+                if (c === px + 1 && r === py) return true; // East
+                
+                return false;
+            }
+
+
+            // --- 随机关卡生成器（主路径保证 + 可解性） ---
+            function generateRandomLevel(levelIndex) {
+                // ... (此函数未修改) ...
+                // 难度对尺寸与元素数量的影响
+                const extra = Math.floor(levelIndex / 5); // 每 5 关增加一次基本规模
+                const cols = 16 + extra * 1 + Math.floor(Math.random() * extra); // 稍微随机
+                const rows = 10 + extra * 1 + Math.floor(Math.random() * extra);
+                const map = Array(rows).fill(0).map(() => Array(cols).fill(1)); // 1 = wall
+
+                // 先用 DFS carve 一个迷宫以产生通路和岔路（保留主路径后面的开放空间）
+                function carve(c, r) {
+                    map[r][c] = 0;
+                    const dirs = [[0, 1], [0, -1], [1, 0], [-1, 0]].sort(() => Math.random() - 0.5);
+                    for (const [dc, dr] of dirs) {
+                        const nc = c + 2 * dc;
+                        const nr = r + 2 * dr;
+                        if (nr > 0 && nr < rows - 1 && nc > 0 && nc < cols - 1 && map[nr][nc] === 1) {
+                            map[r + dr][c + dc] = 0; // Remove wall between
+                            carve(nc, nr);
+                        }
+                    }
+                }
+                // start carving from a random odd cell
+                const startCarveX = Math.max(1, Math.min(cols - 2, 1 + 2 * Math.floor(Math.random() * Math.floor((cols - 2) / 2))));
+                const startCarveY = Math.max(1, Math.min(rows - 2, 1 + 2 * Math.floor(Math.random() * Math.floor((rows - 2) / 2))));
+                carve(startCarveX, startCarveY);
+
+                // 选随机 S：选择一个开放格
+                let startPos = null;
+                const openTiles = [];
+                for (let r = 1; r < rows - 1; r++) {
+                    for (let c = 1; c < cols - 1; c++) {
+                        if (map[r][c] === 0) openTiles.push({ c, r });
+                    }
+                }
+                if (openTiles.length === 0) {
+                    // 极端情况，拔墙一格
+                    for (let r = 1; r < rows - 1; r++) for (let c = 1; c < cols - 1; c++) map[r][c] = 0;
+                }
+
+                startPos = openTiles[Math.floor(Math.random() * openTiles.length)];
+
+                // 找到距离 start 最远的点作为 exit（保证有一条主路径）
+                function bfsFarthest(sx, sy) {
+                    const q = [{ c: sx, r: sy, dist: 0 }];
+                    const visited = new Set([key(sx, sy)]);
+                    let far = { c: sx, r: sy, dist: 0 };
+                    for (let i = 0; i < q.length; i++) {
+                        const cur = q[i];
+                        if (cur.dist > far.dist) far = cur;
+                        const moves = [[0,1],[0,-1],[1,0],[-1,0]];
+                        for (const [dc, dr] of moves) {
+                            const nc = cur.c + dc, nr = cur.r + dr;
+                            if (nc > 0 && nc < cols-1 && nr > 0 && nr < rows-1 && map[nr][nc] === 0 && !visited.has(key(nc,nr))) {
+                                visited.add(key(nc,nr));
+                                q.push({ c: nc, r: nr, dist: cur.dist + 1, px: cur.c, py: cur.r });
+                            }
+                        }
+                    }
+                    return far;
+                }
+
+                let exitPos = bfsFarthest(startPos.c, startPos.r);
+
+                // 从 start 到 exit 求出具体主路径（BFS + 回溯保证最短路径）
+                function bfsPath(sx, sy, ex, ey) {
+                    const q = [{ c: sx, r: sy }];
+                    const visited = new Set([key(sx, sy)]);
+                    const parent = new Map();
+                    let found = false;
+                    for (let i = 0; i < q.length; i++) {
+                        const cur = q[i];
+                        if (cur.c === ex && cur.r === ey) { found = true; break; }
+                        const moves = [[0,1],[0,-1],[1,0],[-1,0]];
+                        for (const [dc, dr] of moves) {
+                            const nc = cur.c + dc, nr = cur.r + dr;
+                            if (nc > 0 && nc < cols-1 && nr > 0 && nr < rows-1 && map[nr][nc] === 0 && !visited.has(key(nc,nr))) {
+                                visited.add(key(nc,nr));
+                                parent.set(key(nc,nr), key(cur.c, cur.r));
+                                q.push({ c: nc, r: nr });
+                            }
+                        }
+                    }
+                    if (!found) return [];
+                    const path = [];
+                    let curKey = key(ex, ey);
+                    while (true) {
+                        const [cx, cy] = curKey.split(',').map(Number);
+                        path.push({ c: cx, r: cy });
+                        if (cx === sx && cy === sy) break;
+                        curKey = parent.get(curKey);
+                        if (!curKey) break;
+                    }
+                    return path.reverse();
+                }
+
+                const mainPath = bfsPath(startPos.c, startPos.r, exitPos.c, exitPos.r);
+                // If BFS failed for some reason, fallback to scanning other open tiles as exit
+                if (mainPath.length < 2) {
+                    // pick a random far open tile as exit and recompute
+                    const candidate = openTiles[Math.floor(Math.random() * openTiles.length)];
+                    exitPos = candidate;
+                }
+
+                // Place S and E on the map
+                map[startPos.r][startPos.c] = 'S';
+                map[exitPos.r][exitPos.c] = 'E';
+
+                // Decide how many gates/switches to place (基础 + 随关卡增长)
+                const baseGates = 2;
+                const baseSwitches = 1;
+                const numGates = Math.min(Math.max(baseGates + Math.floor(levelIndex * 1.2), 1), Math.floor(mainPath.length / 2));
+                const numSwitches = Math.min(Math.max(baseSwitches + Math.floor(levelIndex / 4), 1), Math.floor(mainPath.length / 3));
+
+                // Choose positions along mainPath (排除起点和终点)
+                const availablePathPositions = mainPath.slice(1, mainPath.length - 1); // exclude endpoints
+                shuffleArray(availablePathPositions);
+
+                // Place gates on path first
+                const placedGatePositions = [];
+                for (let i = 0; i < numGates && i < availablePathPositions.length; i++) {
+                    const p = availablePathPositions[i];
+                    map[p.r][p.c] = 'G';
+                    placedGatePositions.push(p);
+                }
+
+                // Place switches on path (至少放置一个靠近起点的位置用于设置初始携带位)
+                const placedSwitchPositions = [];
+                // prefer placing a switch at the first step after start if available
+                const firstAfterStart = mainPath.length >= 2 ? mainPath[1] : null;
+                if (firstAfterStart && map[firstAfterStart.r][firstAfterStart.c] === 0) {
+                    map[firstAfterStart.r][firstAfterStart.c] = 'I';
+                    placedSwitchPositions.push(firstAfterStart);
+                }
+                let idx = 0;
+                while (placedSwitchPositions.length < numSwitches && idx < availablePathPositions.length) {
+                    const p = availablePathPositions[idx];
+                    if (map[p.r][p.c] === 0) {
+                        map[p.r][p.c] = 'I';
+                        placedSwitchPositions.push(p);
+                    }
+                    idx++;
+                }
+
+                // Build gates map (objects) in traversal order (从起点到终点沿主路径)
+                const gatesOnPathOrdered = [];
+                const gatePosSet = new Set();
+                for (const p of mainPath) {
+                    if (map[p.r][p.c] === 'G') gatePosSet.add(key(p.c, p.r));
+                }
+                // assign types/bits randomly for those gates
+                for (const p of mainPath) {
+                    const k = key(p.c, p.r);
+                    if (gatePosSet.has(k)) {
+                        const t = GATE_TYPES[Math.floor(Math.random() * GATE_TYPES.length)];
+                        const b = Math.random() < 0.5 ? 0 : 1;
+                        gatesOnPathOrdered.push({ pos: p, type: t, bit: b });
+                    }
+                }
+
+                // 确保可解：对于这条主路径，检查从起点输入 0/1 是否能得到出口为 1
+                function simulateThroughGates(inputBit) {
+                    let cur = inputBit;
+                    for (const g of gatesOnPathOrdered) {
+                        // NOT ignores g.bit
+                        switch (g.type) {
+                            case 'AND': cur = cur & g.bit; break;
+                            case 'OR': cur = cur | g.bit; break;
+                            case 'XOR': cur = cur ^ g.bit; break;
+                            case 'NOT': cur = cur ^ 1; break;
+                        }
+                    }
+                    return cur;
+                }
+
+                // 若两种输入都无法达到 1，则尝试调整门的 bit（优先调整最后一门），最多若干次
+                let tries = 0;
+                while (tries < 100) {
+                    const out0 = simulateThroughGates(0);
+                    const out1 = simulateThroughGates(1);
+                    if (out0 === 1 || out1 === 1) break;
+                    // 调整随机一门的 bit（如果是 NOT，改变类型为其它随机类型以试图制造可解性）
+                    if (gatesOnPathOrdered.length === 0) break; // 没门，无法调整
+                    const idxAdj = Math.floor(Math.random() * gatesOnPathOrdered.length);
+                    const g = gatesOnPathOrdered[idxAdj];
+                    if (g.type === 'NOT') {
+                        // 改成随机二元门
+                        g.type = ['AND','OR','XOR'][Math.floor(Math.random() * 3)];
+                        g.bit = Math.random() < 0.5 ? 0 : 1;
+                    } else {
+                        g.bit = 1 - g.bit;
+                    }
+                    tries++;
+                }
+
+                // 经过上面调整后，确定必须存在一种输入能使出口为1。选择相应的初始开关值并把它写入放在 start 附近的一个开关位置（若没有开关，则在 start 后放置一个）
+                const out0 = simulateThroughGates(0);
+                const out1 = simulateThroughGates(1);
+                let requiredStartBit = null;
+                if (out1 === 1) requiredStartBit = 1;
+                else if (out0 === 1) requiredStartBit = 0;
+                else {
+                    // 极端：还没可解，作为兜底，添加一个额外的开关并把它放在起点下一格，同时确保 one-step gate 不影响（比如移除所有门）
+                    // 这里把第一个键位置（若存在）变为 I 且设为 1
+                    if (firstAfterStart) {
+                        map[firstAfterStart.r][firstAfterStart.c] = 'I';
+                        placedSwitchPositions.push(firstAfterStart);
+                        requiredStartBit = 1;
+                    } else {
+                        // 最简单：改最后一门为 XOR with bit=1，这样任意输入都会被翻转一次（增加成功几率）并保证可解
+                        if (gatesOnPathOrdered.length > 0) {
+                            const g = gatesOnPathOrdered[gatesOnPathOrdered.length - 1];
+                            g.type = 'XOR'; g.bit = 1;
+                            requiredStartBit = 0; // 0^...^1 => 1 的可能性
+                        } else {
+                            requiredStartBit = 1;
+                        }
+                    }
+                }
+
+                // 把 gatesOnPathOrdered 中的配置写入 gates map
+                for (const g of gatesOnPathOrdered) {
+                    const p = g.pos;
+                    gates.set(key(p.c, p.r), { type: g.type, bit: g.bit, active: false });
+                }
+
+                // 把放置的 switches 写入 switches map；对放置在主路径第一个位置的switch设为 requiredStartBit
+                for (let i = 0; i < placedSwitchPositions.length; i++) {
+                    const p = placedSwitchPositions[i];
+                    const k = key(p.c, p.r);
+                    const bitValue = (i === 0 && requiredStartBit !== null) ? requiredStartBit : (Math.random() < 0.5 ? 0 : 1);
+                    switches.set(k, { bit: bitValue });
+                }
+
+                // 在主路径外再放一些迷惑性的门/开关（不影响可解性）
+                const extraPool = openTiles.filter(cell => {
+                    // not S or E or main path positions
+                    return !(cell.c === startPos.c && cell.r === startPos.r) && !(cell.c === exitPos.c && cell.r === exitPos.r)
+                        && !mainPath.some(p => p.c === cell.c && p.r === cell.r);
+                });
+                shuffleArray(extraPool);
+                const extraGates = Math.min( Math.floor(levelIndex / 2) + 1, extraPool.length );
+                for (let i = 0; i < extraGates; i++) {
+                    const pos = extraPool[i];
+                    if (map[pos.r][pos.c] === 0) {
+                        map[pos.r][pos.c] = 'G';
+                        const t = GATE_TYPES[Math.floor(Math.random() * GATE_TYPES.length)];
+                        const b = Math.random() < 0.5 ? 0 : 1;
+                        gates.set(key(pos.c, pos.r), { type: t, bit: b, active: false });
+                    }
+                }
+                // 额外 switches
+                for (let i = extraGates; i < extraGates + Math.min(2 + Math.floor(levelIndex/5), extraPool.length - extraGates); i++) {
+                    const pos = extraPool[i];
+                    if (pos && map[pos.r][pos.c] === 0) {
+                        map[pos.r][pos.c] = 'I';
+                        switches.set(key(pos.c, pos.r), { bit: Math.random() < 0.5 ? 0 : 1 });
+                    }
+                }
+
+                // 最后将 map 转为字符串数组输出
+                return map.map(row => row.join(''));
+            }
+
+            // Fisher-Yates shuffle
+            function shuffleArray(arr) {
+                for (let i = arr.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [arr[i], arr[j]] = [arr[j], arr[i]];
+                }
+            }
+
+            // --- 关卡初始化核心逻辑 ---
+            function initLevel(levelNumber = level.current, rawMap = null) {
+                if (levelNumber > TOTAL_LEVELS) {
+                    alert('恭喜你，完成了所有关卡！');
+                    levelNumber = 1;
+                }
+                
+                level.current = levelNumber;
+                levelNumEl.textContent = levelNumber;
+
+                const mapToUse = rawMap || (levelNumber > 0 ? generateRandomLevel(levelNumber) : initialRawMap);
+
+                level.map = [];
+                gates.clear(); switches.clear();
+                
+                // Parse size
+                level.cols = mapToUse[0].length;
+                level.rows = mapToUse.length;
+                
+                // Recalculate tile size
+                level.tile = Math.min(64, Math.floor(Math.min(W, H) / Math.max(level.cols, level.rows)) - 2);
+                
+                // Clear player and exit
+                level.player = null; level.exit = null;
+
+                for (let r = 0; r < level.rows; r++) {
+                    const row = [];
+                    for (let c = 0; c < level.cols; c++) {
+                        const ch = mapToUse[r][c];
+                        if (ch === '1') { row.push(1); }
+                        else if (ch === '0') { row.push(0); }
+                        else if (ch === 'S') { row.push(0); level.player = { x: c, y: r, carried: 0 }; }
+                        else if (ch === 'E') { row.push('E'); level.exit = { x: c, y: r }; }
+                        else if (ch === 'G') {
+                            row.push('G');
+                            // If gate defined earlier during generation (gates map), use it; otherwise randomize
+                            const k = key(c, r);
+                            if (!gates.has(k)) {
+                                const t = GATE_TYPES[Math.floor(Math.random() * GATE_TYPES.length)];
+                                const b = Math.random() < 0.5 ? 0 : 1;
+                                gates.set(k, { type: t, bit: b, active: false });
+                            } else {
+                                // keep whatever set in gates map (e.g., from editor)
+                                const g = gates.get(k);
+                                const t = GATE_TYPES.includes(g.type) ? g.type : 'AND';
+                                const b = (g.bit === 0 || g.bit === 1) ? g.bit : 0;
+                                gates.set(k, { type: t, bit: b, active: false });
+                            }
+                        }
+                        else if (ch === 'I') {
+                            row.push('I');
+                            const k = key(c, r);
+                            if (!switches.has(k)) {
+                                const b = Math.random() < 0.5 ? 0 : 1;
+                                switches.set(k, { bit: b });
+                            } else {
+                                const s = switches.get(k);
+                                const b = (s.bit === 0 || s.bit === 1) ? s.bit : 0;
+                                switches.set(k, { bit: b });
+                            }
+                        } else {
+                            // Fallback for unknown chars
+                            row.push(0);
+                        }
+                    }
+                    level.map.push(row);
+                }
+                
+                // Ensure S and E exist
+                if (!level.player) { 
+                    // pick default start
+                    level.player = { x: 1, y: 1, carried: 0 }; 
+                    level.map[1][1] = 0; 
+                }
+                if (!level.exit) { 
+                    level.exit = { x: level.cols - 2, y: level.rows - 2 }; 
+                    level.map[level.rows-2][level.cols-2] = 'E'; 
+                }
+
+                level.steps = 0;
+                gamePaused = false;
+                nextLevelBtn.style.display = 'none';
+                updateHUD();
+                draw();
+            }
+
+            function updateHUD() {
+                carriedEl.textContent = level.player.carried;
+                carriedEl.style.color = level.player.carried === 1 ? 'var(--ok)' : 'var(--bad)';
+                stepsEl.textContent = level.steps;
+            }
+
+            // --- 渲染 (Drawing) ---
+            // --- 【已修改】添加迷雾逻辑 ---
+            function draw() {
+                ctx.clearRect(0, 0, W, H);
+                ctx.fillStyle = '#071029';
+                ctx.fillRect(0, 0, W, H);
+
+                const t = level.tile;
+                const totalMapW = level.cols * t;
+                const totalMapH = level.rows * t;
+                const offsetX = (W - totalMapW) / 2;
+                const offsetY = (H - totalMapH) / 2;
+
+                // draw tiles
+                for (let r = 0; r < level.rows; r++) {
+                    for (let c = 0; c < level.cols; c++) {
+                        const cell = level.map[r][c];
+                        const x = offsetX + c * t;
+                        const y = offsetY + r * t;
+
+                        // --- 【新增】迷雾逻辑检查 ---
+                        const visible = isVisible(c, r);
+
+                        if (!visible) {
+                            // 绘制迷雾 (使用背景色)
+                            ctx.fillStyle = '#0b1220'; 
+                            ctx.fillRect(x + 2, y + 2, t - 4, t - 4);
+                            // (可选) 绘制一个更暗的网格
+                            ctx.strokeStyle = 'rgba(0,0,0,0.1)';
+                            ctx.lineWidth = 1;
+                            ctx.strokeRect(x + 2, y + 2, t - 4, t - 4);
+                            continue; // 跳过此格的后续绘制
+                        }
+                        // --- 结束迷雾逻辑 ---
+
+
+                        // Background tile (visible)
+                        ctx.fillStyle = (cell === 1) ? '#2b3b57' : '#0f2746';
+                        ctx.fillRect(x + 2, y + 2, t - 4, t - 4);
+
+                        // Special (visible)
+                        if (cell === 'E') {
+                            ctx.fillStyle = '#2e7d32';
+                            ctx.fillRect(x + 4, y + 4, t - 8, t - 8);
+                            ctx.fillStyle = '#bff0c5';
+                            ctx.font = '14px monospace';
+                            ctx.textAlign = 'center';
+                            ctx.fillText('EXIT', x + t / 2, y + t / 2 + 6);
+                        } else if (cell === 'G') {
+                            const g = gates.get(key(c, r));
+                            ctx.fillStyle = GATE_COLORS[g.type] || '#9ae6b4';
+                            ctx.fillRect(x + 4, y + 4, t - 8, t - 8);
+                            ctx.fillStyle = '#111';
+                            ctx.font = 'bold 12px monospace';
+                            ctx.textAlign = 'center';
+                            ctx.fillText(g.type, x + t / 2, y + t / 2 - 2);
+                            ctx.fillText('BIT:' + g.bit, x + t / 2, y + t / 2 + 10);
+                        } else if (cell === 'I') {
+                            const s = switches.get(key(c, r));
+                            ctx.fillStyle = s.bit ? 'var(--highlight)' : 'var(--info)';
+                            ctx.fillRect(x + 6, y + 6, t - 12, t - 12);
+                            ctx.fillStyle = '#051';
+                            ctx.font = 'bold 12px monospace';
+                            ctx.textAlign = 'center';
+                            ctx.fillText('SW:' + s.bit, x + t / 2, y + t / 2 + 6);
+                        }
+                        
+                        // Start point highlight (visible)
+                        if (level.player.x === c && level.player.y === r && !isEditing) {
+                            // Player's current spot
+                            ctx.fillStyle = 'rgba(255, 152, 0, 0.5)';
+                            ctx.fillRect(x + 4, y + 4, t - 8, t - 8);
+                        }
+
+                        // Grid (visible)
+                        ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+                        ctx.lineWidth = 1;
+                        ctx.strokeRect(x + 2, y + 2, t - 4, t - 4);
+                    }
+                }
+
+                // draw player
+                if (level.player && !isEditing) {
+                    const px = offsetX + level.player.x * t;
+                    const py = offsetY + level.player.y * t;
+                    ctx.fillStyle = level.player.carried === 1 ? 'var(--ok)' : 'var(--bad)';
+                    ctx.beginPath();
+                    ctx.arc(px + t / 2, py + t / 2, t * 0.35, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#fff';
+                    ctx.font = 'bold 16px monospace';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(level.player.carried, px + t / 2, py + t / 2 + 6);
+                }
+
+                // draw goal highlight (必须检查可见性)
+                if (level.exit && isVisible(level.exit.x, level.exit.y)) {
+                    const ex = offsetX + level.exit.x * t;
+                    const ey = offsetY + level.exit.y * t;
+                    ctx.strokeStyle = level.player.carried === 1 ? 'rgba(76,175,80,0.9)' : 'rgba(255,87,34,0.6)';
+                    ctx.lineWidth = 3;
+                    ctx.strokeRect(ex + 4, ey + 4, t - 8, t - 8);
+                }
+            }
+
+            // --- 游戏交互逻辑 ---
+            function canWalk(nx, ny) {
+                if (nx < 0 || ny < 0 || nx >= level.cols || ny >= level.rows) return false;
+                return level.map[ny][nx] !== 1;
+            }
+
+            function step(dx, dy) {
+                if (gamePaused || isEditing) return;
+                
+                const nx = level.player.x + dx;
+                const ny = level.player.y + dy;
+                if (!canWalk(nx, ny)) {
+                    playSFX(100, 0.1, 'square', 0.1); // Wall collision sfx
+                    return;
+                }
+
+                level.player.x = nx;
+                level.player.y = ny;
+                level.steps++;
+                playSFX(300 + level.player.carried * 200, 0.05, 'triangle', 0.2); // Movement sfx
+
+                const cell = level.map[ny][nx];
+                if (cell === 'G') {
+                    const g = gates.get(key(nx, ny));
+                    applyGate(g);
+                }
+                
+                // Switch/Exit are only affected by movement/interaction
+                
+                // check win
+                if (nx === level.exit.x && ny === level.exit.y) {
+                    gamePaused = true;
+                    if (level.player.carried === 1) {
+                        playSFX(1000, 0.3, 'sine', 0.4);
+                        setTimeout(() => {
+                            alert(`🎉 恭喜通过第 ${level.current} 关！你在 ${level.steps} 步内达成目标。`);
+                            if (level.current < TOTAL_LEVELS) {
+                                nextLevelBtn.style.display = 'inline-block';
+                            } else {
+                                alert('🎉 恭喜你，完成了所有关卡！');
+                            }
+                        }, 60);
+                    } else {
+                        playSFX(150, 0.3, 'sawtooth', 0.4);
+                        setTimeout(() => {
+                            alert('❌ 到达出口，但携带位为 0，尚未达成目标。请重新尝试。');
+                            gamePaused = false; // Allow retrying
+                        }, 60);
+                    }
+                }
+                updateHUD();
+                draw();
+            }
+
+            function applyGate(g) {
+                const newBit = evalGate(level.player.carried, g);
+                if (newBit !== level.player.carried) {
+                    playSFX(600 + newBit * 400, 0.1, 'square', 0.3); // Bit change sfx
+                }
+                level.player.carried = newBit;
+            }
+
+            // Interaction (space) to toggle switch only. G 不可交互。
+            function interact() {
+                if (gamePaused || isEditing) return;
+                
+                const x = level.player.x;
+                const y = level.player.y;
+                const dirs = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]; // Check current and neighbors
+                
+                for (const d of dirs) {
+                    const nx = x + d[0], ny = y + d[1];
+                    if (nx < 0 || ny < 0 || nx >= level.cols || ny >= level.rows) continue;
+                    const cell = level.map[ny][nx];
+
+                    if (cell === 'I') {
+                        const s = switches.get(key(nx, ny));
+                        s.bit = 1 - s.bit; // toggle switch's stored bit
+                        level.player.carried = s.bit; // Set carried bit to switch value
+                        playSFX(800 + s.bit * 400, 0.08, 'sine', 0.3);
+                        updateHUD(); draw(); return;
+                    }
+                    // 注意：不再处理 cell === 'G'（门不可交互）
+                }
+            }
+
+            // --- 事件处理/控制 ---
+            // --- 【已修改】添加 'F' 键 ---
+            document.addEventListener('keydown', (e) => {
+                if (isEditing && e.key !== 'Escape') return;
+
+                if (['ArrowUp', 'w', 'W'].includes(e.key)) step(0, -1);
+                else if (['ArrowDown', 's', 'S'].includes(e.key)) step(0, 1);
+                else if (['ArrowLeft', 'a', 'A'].includes(e.key)) step(-1, 0);
+                else if (['ArrowRight', 'd', 'D'].includes(e.key)) step(1, 0);
+                else if (e.code === 'Space') interact();
+                else if (['f', 'F'].includes(e.key)) { // <-- 【新增】F键切换迷雾
+                    fogEnabled = !fogEnabled;
+                    playSFX(fogEnabled ? 500 : 700, 0.1, 'sine', 0.2);
+                    draw(); // 立即重绘
+                }
+                else if (e.key === 'Escape') {
+                    // Quick exit editor mode
+                    if(isEditing) toggleEditor();
+                }
+            });
+
+            restartBtn.addEventListener('click', () => { initLevel(level.current); });
+            nextLevelBtn.addEventListener('click', () => { initLevel(level.current + 1); });
+
+            // --- 关卡编辑器 ---
+            function toggleEditor() {
+                isEditing = !isEditing;
+                gamePaused = isEditing;
+                editorPanel.classList.toggle('hidden', !isEditing);
+                editorToggleBtn.textContent = isEditing ? '退出编辑器' : '关卡编辑器';
+                
+                // If entering editor, export current map
+                if(isEditing){
+                    exportMapToEditor();
+                }
+                draw();
+            }
+
+            function exportMapToEditor() {
+                // 为了导出便于编辑，保留 G-TYPE-BIT 与 I-BIT 语法
+                const rows = [];
+                for (let r = 0; r < level.rows; r++) {
+                    let rowStr = '';
+                    for (let c = 0; c < level.cols; c++) {
+                        const cell = level.map[r][c];
+                        const k = key(c, r);
+                        if (cell === 'G') {
+                            const g = gates.get(k);
+                            rowStr += `G-${g.type}-${g.bit}`;
+                        } else if (cell === 'I') {
+                            const s = switches.get(k);
+                            rowStr += `I-${s.bit}`;
+                        } else if (cell === 0 && level.player && level.player.x === c && level.player.y === r) {
+                            rowStr += 'S';
+                        } else {
+                            rowStr += String(cell);
+                        }
+                    }
+                    rows.push(rowStr);
+                }
+                editorTextarea.value = rows.join('\n');
+                editorSize.value = `${level.cols}x${level.rows}`;
+            }
+            
+            function loadMapFromEditor() {
+                const mapStr = editorTextarea.value.trim().split('\n').filter(l => l.length > 0);
+                if (mapStr.length === 0) { alert('地图内容为空！'); return; }
+
+                // 清理当前 gates/switches，然后用解析结果重建
+                gates.clear(); switches.clear();
+
+                const editorRawMap = mapStr.map((line, rindex) => {
+                    let mapRow = '';
+                    let i = 0;
+                    while (i < line.length) {
+                        const ch = line[i];
+                        if (ch === 'G' && line.substring(i).match(/^G-([A-Z]+)-([01])/)) {
+                            const m = line.substring(i).match(/^G-([A-Z]+)-([01])/);
+                            mapRow += 'G';
+                            const gateType = m[1];
+                            const gateBit = parseInt(m[2]);
+                            const c = mapRow.length - 1;
+                            const r = rindex;
+                            gates.set(key(c, r), { type: gateType, bit: gateBit, active: false });
+                            i += m[0].length;
+                        } else if (ch === 'I' && line.substring(i).match(/^I-([01])/)) {
+                            const m = line.substring(i).match(/^I-([01])/);
+                            mapRow += 'I';
+                            const switchBit = parseInt(m[1]);
+                            const c = mapRow.length - 1;
+                            const r = rindex;
+                            switches.set(key(c, r), { bit: switchBit });
+                            i += m[0].length;
+                        } else {
+                            mapRow += ch;
+                            i++;
+                        }
+                    }
+                    return mapRow;
+                });
+
+                // init level with this raw map
+                initLevel(0, editorRawMap);
+                level.current = 0; // editor map index
+
+                // Re-apply any gate/switch configs (initLevel already sets them respecting gates/switches maps)
+                editorToggleBtn.textContent = '退出编辑器';
+                updateHUD(); draw();
+            }
+
+            editorToggleBtn.addEventListener('click', toggleEditor);
+            applyEditorBtn.addEventListener('click', loadMapFromEditor);
+            exportEditorBtn.addEventListener('click', exportMapToEditor);
+            
+            // Editor interaction (click on map)
+            canvas.addEventListener('click', (e) => {
+                if (!isEditing) return;
+
+                const t = level.tile;
+                const totalMapW = level.cols * t;
+                const totalMapH = level.rows * t;
+                const offsetX = (W - totalMapW) / 2;
+                const offsetY = (H - totalMapH) / 2;
+
+                const rect = canvas.getBoundingClientRect();
+                const mouseX = e.clientX - rect.left;
+                const mouseY = e.clientY - rect.top;
+
+                const c = Math.floor((mouseX - offsetX) / t);
+                const r = Math.floor((mouseY - offsetY) / t);
+
+                if (c >= 0 && c < level.cols && r >= 0 && r < level.rows) {
+                    const currentType = editorTileType.value;
+                    let cell = level.map[r][c];
+                    const k = key(c, r);
+
+                    if(cell === currentType){
+                        // Clicking on the same type, switch to air
+                        cell = '0';
+                    } else if (currentType === 'G') {
+                        // Place G
+                        cell = 'G';
+                        if(!gates.has(k)){
+                            gates.set(k, { type: 'AND', bit: 0, active: false });
+                        }
+                    } else if (currentType === 'I') {
+                        // Place I
+                        cell = 'I';
+                        if(!switches.has(k)){
+                            switches.set(k, { bit: 0 });
+                        }
+                    } else if (currentType === 'S') {
+                        // Place S (player)
+                        if(level.player){
+                            // Remove old S marker (replace with 0)
+                            level.map[level.player.y][level.player.x] = 0;
+                        }
+                        level.player.x = c; level.player.y = r;
+                        cell = '0'; // S is just a starting pos on air
+                    } else if (currentType === 'E') {
+                        // Place E (exit)
+                        if(level.exit){
+                             level.map[level.exit.y][level.exit.x] = 0;
+                        }
+                        level.exit.x = c; level.exit.y = r;
+                        cell = 'E';
+                    } else {
+                        // Place 0 or 1
+                        cell = parseInt(currentType);
+                    }
+                    
+                    // Cleanup old special markers
+                    if(cell !== 'G') gates.delete(k);
+                    if(cell !== 'I') switches.delete(k);
+                    if(cell === 'E' && level.exit && (level.exit.x !== c || level.exit.y !== r)) level.map[level.exit.y][level.exit.x] = 0;
+                    
+                    if (level.map[r][c] === 'S') level.map[r][c] = 0; // S is handled by player object
+
+                    level.map[r][c] = cell;
+
+                    exportMapToEditor();
+                    draw();
+                }
+            });
+
+            // --- 初始示例地图（用于 level=0 或演示） ---
+            const initialRawMap = [
+                '1111111111111111',
+                '1S0G0I0000G0E0001',
+                '10011101110110001',
+                '10000000000100001',
+                '10111110110101111',
+                '100000G0000010001',
+                '11101110111110001',
+                '1I0000000000G0001',
+                '10001111111000001',
+                '1111111111111111'
+            ];
+
+            // init
+            initLevel(1);
+        })();
+    </script>
+</body>
+</html>

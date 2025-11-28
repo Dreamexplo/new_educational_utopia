@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>10种超美卡片写法教学大全（带逐行注释）</title>
+    <style>
+        /* 全局样式 */
+        body {
+            margin: 0;
+            font-family: "Microsoft YaHei", Arial, sans-serif;
+            background: linear-gradient(to bottom, #f0f2f5, #ffffff);
+            color: #333;
+            line-height: 1.7;
+            padding: 20px 10px;
+        }
+        h1 { text-align: center; color: #2c3e50; margin: 20px 0 40px; }
+        
+        /* 卡片通用容器 — 响应式网格布局 */
+        .cards-grid {
+            max-width: 1300px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); /* 自动响应式排列 */
+            gap: 25px;                                                    /* 卡片间距 */
+        }
+
+        /* 所有卡片通用基础样式 */
+        .card {
+            background: #fff;
+            border-radius: 12px;           /* 圆角 */
+            overflow: hidden;              /* 防止内容溢出圆角 */
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1); /* 立体阴影 */
+            transition: all 0.3s ease;     /* 鼠标悬停动画 */
+        }
+        .card:hover {
+            transform: translateY(-10px);  /* 悬停上浮 */
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+        }
+
+        /* 图片自适应 */
+        img { width: 100%; height: auto; display: block; }
+
+        .card-body { padding: 20px; }     /* 卡片内容区统一内边距 */
+        .card-title { margin: 0 0 12px; font-size: 1.4em; color: #2c3e50; }
+        .card-text { margin: 0; color: #555; font-size: 0.95em; }
+        .btn {
+            display: inline-block;
+            padding: 10px 20px;
+            margin-top: 15px;
+            background: #3498db;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 0.9em;
+        }
+        .btn:hover { background: #2980b9; }
+    </style>
+</head>
+<body>
+
+<h1>10种最美最实用的卡片（Card）写法 — 带逐行注释教学</h1>
+
+<div class="cards-grid">
+
+    <!-- 1. 经典图片顶部卡片（最常用） -->
+    <div class="card"> <!-- 卡片容器 -->
+        <img src="https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=800" alt="图片">
+        <div class="card-body">
+            <h3 class="card-title">1. 经典图上文下卡片</h3>
+            <p class="card-text">最常见的博客/商品卡片样式，图片在上，文字在下。</p>
+            <a href="#" class="btn">了解更多</a>
+        </div>
+    </div>
+
+    <!-- 2. 阴影悬停卡片 -->
+    <div class="card">
+        <img src="https://images.unsplash.com/photo-1518770660439-24edd4c5655c?w=800" alt="">
+        <div class="card-body">
+            <h3 class="card-title">2. 悬停放大阴影</h3>
+            <p class="card-text">鼠标移上去会上浮 + 阴影变大，交互感极强。</p>
+        </div>
+    </div>
+
+    <!-- 3. 带边框颜色卡片 -->
+    <div class="card" style="border-top: 5px solid #e74c3c;">
+        <div class="card-body">
+            <h3 class="card-title">3. 顶部彩色边框</h3>
+            <p class="card-text">通过 border-top 添加彩色条，常用于分类标识。</p>
+        </div>
+    </div>
+
+    <!-- 4. 纯文字信息卡片 -->
+    <div class="card">
+        <div class="card-body" style="text-align:center;">
+            <h3 class="card-title" style="color:#27ae60;">¥ 999</h3>
+            <p class="card-text">纯文字卡片<br>适合价格、统计数据、状态展示</p>
+            <a href="#" class="btn" style="background:#27ae60;">立即购买</a>
+        </div>
+    </div>
+
+    <!-- 5. 带头像+作者信息卡片 -->
+    <div class="card">
+        <img src="https://images.unsplash.com/photo-1504639725590-34d0984388bd?w=800" alt="">
+        <div class="card-body" style="padding-bottom:10px;">
+            <h3 class="card-title">5. 文章/博客卡片</h3>
+            <p class="card-text">常用于文章列表，底部显示作者和时间。</p>
+            <div style="display:flex;align-items:center;margin-top:15px;font-size:0.9em;color:#777;">
+                <img src="https://randomuser.me/api/portraits/women/44.jpg" 
+                     style="width:40px;height:40px;border-radius:50%;margin-right:10px;">
+                <div>
+                    <div>张小花</div>
+                    <small>2025年11月18日</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. 渐变背景卡片 -->
+    <div class="card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);color:white;">
+        <div class="card-body">
+            <h3 class="card-title">6. 渐变背景卡片</h3>
+            <p class="card-text">直接给 card 加背景渐变，适合强调重要内容。</p>
+        </div>
+    </div>
+
+    <!-- 7. 带标签（Tag）卡片 -->
+    <div class="card">
+        <img src="https://images.unsplash.com/photo-1519389951296-0de94f9f5d20?w=800" alt="">
+        <div class="card-body">
+            <span style="background:#e74c3c;color:white;padding:4px 10px;border-radius:20px;font-size:0.8em;">热销</span>
+            <h3 class="card-title">7. 带标签卡片</h3>
+            <p class="card-text">左上角或右上角加“新品”“限时”等标签。</p>
+        </div>
+    </div>
+
+    <!-- 8. 水平卡片（图片在左） -->
+    <div class="card" style="display:flex; max-width:600px; margin:0 auto;">
+        <img src="https://images.unsplash.com/photo-1555099962-4199c345e5dd?w=400" style="width:40%; object-fit:cover;">
+        <div class="card-body" style="flex:1;">
+            <h3 class="card-title">8. 水平卡片</h3>
+            <p class="card-text">图片在左，文字在右，适合详情页或新闻。</p>
+        </div>
+    </div>
+
+    <!-- 9. 玻璃摩卡（毛玻璃效果） -->
+    <div class="card" style="background: rgba(255,255,255,0.25); backdrop-filter: blur(10px); border:1px solid rgba(255,255,255,0.3);">
+        <div class="card-body">
+            <h3 class="card-title" style="color:white;">9. 毛玻璃卡片</h3>
+            <p class="card-text" style="color:white;">backdrop-filter: blur() 实现的高级效果。</p>
+        </div>
+    </div>
+
+    <!-- 10. 可点击整张卡片 -->
+    <a href="https://www.baidu.com" style="text-decoration:none; color:inherit;">
+        <div class="card">
+            <img src="https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=800" alt="">
+            <div class="card-body">
+                <h3 class="card-title">10. 整张卡片可点击</h3>
+                <p class="card-text">用 &lt;a&gt; 包住整个 card，点击任何位置都跳转。</p>
+            </div>
+        </div>
+    </a>
+
+</div>
+
+<!-- 底部总结 -->
+<div style="max-width:1000px;margin:60px auto;text-align:center;background:white;padding:30px;border-radius:12px;box-shadow:0 8px 25px rgba(0,0,0,0.1);">
+    <h2 style="color:#2c3e50;">核心代码总结（复制即用）</h2>
+    <pre style="background:#2d3748;color:#f7fafc;padding:20px;border-radius:8px;text-align:left;overflow-x:auto;">
+/* 响应式卡片网格（最重要！） */
+.cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 25px;
+}
+
+/* 通用卡片样式 */
+.card {
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+    transition: all 0.3s;
+}
+.card:hover { transform: translateY(-10px); }
+
+/* 图片铺满 */
+img { width: 100%; display: block; }
+
+/* 内容区 */
+.card-body { padding: 20px; }
+    </pre>
+    <p style="color:#27ae60;font-size:1.2em;margin-top:20px;">
+        直接复制上面的 .cards-grid + .card 样式，就能做出任意漂亮的卡片布局！
+    </p>
+</div>
+
+</body>
+</html>

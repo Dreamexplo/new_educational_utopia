@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>HTML 小游戏：2D / 2.5D / 3D 碰撞检测教程（含可视化交互演示）</title>
+  <style>
+    body{margin:0;background:#0f1720;color:#e6eef6;font-family:Inter,Arial, sans-serif}
+    .wrap{max-width:1200px;padding:24px;margin:auto}
+    h1,h2{margin:12px 0}
+    .grid{display:grid;grid-template-columns:1fr 420px;gap:20px;margin-top:20px}
+    canvas{background:#08131c;border:1px solid rgba(255,255,255,0.08);border-radius:8px;width:100%}
+    .card{padding:16px;background:#0b1520;border:1px solid rgba(255,255,255,0.05);border-radius:12px}
+    button{padding:6px 10px;border-radius:6px;border:1px solid rgba(255,255,255,0.1);background:#0d2233;color:#fff;cursor:pointer}
+    input[type=range]{width:100%}
+    ul{color:#9aa6b2}
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>HTML 小游戏碰撞检测教程（2D / 2.5D / 3D）</h1>
+<p>本教程使用 **Canvas2D + WebGL** 解释三种常见碰撞检测体系，并提供可运行的可视化演示。</p>
+
+<div class="grid">
+  <div class="card">
+    <h2>1. 2D 游戏中的碰撞检测</h2>
+    <p>常见方法：</p>
+    <ul>
+      <li>AABB（Axis-Aligned Bounding Box）轴对齐包围盒</li>
+      <li>Circle vs Circle 圆形碰撞</li>
+      <li>Polygon vs Polygon（SAT 分离轴定理）</li>
+    </ul>
+
+    <h3>示例：AABB 检测</h3>
+    <pre><code>
+function aabb(a,b){
+  return !(a.x+a.w < b.x || a.x > b.x+b.w || a.y+a.h < b.y || a.y > b.y+b.h);
+}
+    </code></pre>
+
+    <h2>2. 2.5D 游戏中的碰撞检测</h2>
+    <p>2.5D 本质是“2D 碰撞 + 深度排序”，常见场景：</p>
+    <ul>
+      <li>俯视角 RPG（人物与场景对象的包围盒仍是 2D）</li>
+      <li>伪 3D（例如《Hotline Miami》《DNF》）</li>
+    </ul>
+    <p>2.5D 的核心：仍用 2D AABB/圆形/SAT，但对象拥有 <code>z</code> 排序，不影响碰撞。</p>
+
+    <h2>3. 3D 游戏中的碰撞检测</h2>
+    <ul>
+      <li>AABB 3D：<code>min/max(x,y,z)</code></li>
+      <li>OBB 3D：带旋转包围盒</li>
+      <li>Sphere vs Sphere</li>
+      <li>射线与三角形 / 网格</li>
+    </ul>
+    <p>示例：Sphere vs Sphere</p>
+    <pre><code>
+function sphereHit(a,b){
+  const dx=a.x-b.x, dy=a.y-b.y, dz=a.z-b.z;
+  const dist2 = dx*dx+dy*dy+dz*dz;
+  return dist2 <= (a.r+b.r)*(a.r+b.r);
+}
+    </code></pre>
+
+    <h2>可扩展内容</h2>
+    <ul>
+      <li>分离轴定理（SAT）碰撞可视化</li>
+      <li>布料 / 软体物理的碰撞响应</li>
+      <li>WebGPU 版本的 3D 物理示例</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>可视化演示（点击与拖拽）</h2>
+    <p>本区域包含三种模式可切换：</p>
+    <select id="mode">
+      <option value="2d">2D - AABB</option>
+      <option value="25d">2.5D - 深度排序</option>
+      <option value="3d">3D - 球体碰撞</option>
+    </select>
+    <canvas id="demo" width="400" height="400"></canvas>
+  </div>
+</div>
+
+</div>
+
+  <div class="wrap" style="margin-top:18px">
+    <div class="card">
+      <h2>鼠标显示/隐藏与拖拽元素的屏幕边缘检测教程（可交互示例）</h2>
+      <p>本节演示如何：</p>
+      <ul>
+        <li>在页面或 canvas 上显示或隐藏鼠标指针（CSS 或 JS 控制）。</li>
+        <li>通过拖拽元素并实时检测其是否溢出屏幕边缘。</li>
+        <li>三种边缘处理策略：<strong>限制（clamp）</strong>、<strong>回弹（snap back）</strong>、<strong>环绕（wrap）</strong>。</li>
+      </ul>
+      <div style="display:flex;gap:12px;align-items:center;margin-top:12px">
+        <button id="toggleCursor">隐藏鼠标指针</button>
+        <label style="color:#9aa6b2"><input id="useClamp" type="radio" name="strategy" checked> 限制（Clamp）</label>
+        <label style="color:#9aa6b2"><input id="useSnap" type="radio" name="strategy"> 回弹（Snap Back）</label>
+        <label style="color:#9aa6b2"><input id="useWrap" type="radio" name="strategy"> 环绕（Wrap）</label>
+      </div>
+
+      <div style="position:relative;margin-top:12px;height:360px;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,0.04);background:#07121b">
+        <div id="stage" style="position:relative;width:100%;height:100%">
+          <!-- 可拖拽元素 -->
+          <div id="drager" tabindex="0" style="position:absolute;left:40px;top:40px;width:120px;height:80px;background:linear-gradient(180deg,#2b6,#1a4);border-radius:8px;display:flex;align-items:center;justify-content:center;color:#002;cursor:grab;box-shadow:0 6px 18px rgba(0,0,0,0.5);">
+            拖我
+          </div>
+
+          <!-- 边缘提示 -->
+          <div id="edgeHint" style="position:absolute;left:8px;top:8px;color:#9aa6b2;font-size:13px"></div>
+        </div>
+      </div>
+
+      <p style="color:#9aa6b2;margin-top:8px">交互提示：按下并拖动绿色面板；切换策略观察不同处理；点击“隐藏鼠标指针”切换鼠标可见性。</p>
+    </div>
+  </div>
+
+<script>
+// ====== 鼠标显示/隐藏控制 ======
+const toggleCursorBtn = document.getElementById('toggleCursor');
+const stage = document.getElementById('stage');
+let cursorHidden = false;
+
+toggleCursorBtn.addEventListener('click', ()=>{
+  cursorHidden = !cursorHidden;
+  stage.style.cursor = cursorHidden ? 'none' : '';
+  toggleCursorBtn.textContent = cursorHidden ? '显示鼠标指针' : '隐藏鼠标指针';
+});
+
+// ====== 拖拽与边缘检测 ======
+const drager = document.getElementById('drager');
+const edgeHint = document.getElementById('edgeHint');
+let dragging = false;
+let offsetX = 0, offsetY = 0;
+
+// 策略 radio
+const useClamp = document.getElementById('useClamp');
+const useSnap = document.getElementById('useSnap');
+const useWrap = document.getElementById('useWrap');
+
+// 辅助：获取舞台和元素边界
+function getRects(){
+  const stageRect = stage.getBoundingClientRect();
+  const elRect = drager.getBoundingClientRect();
+  return {stageRect, elRect};
+}
+
+// 鼠标按下开始拖拽（支持触摸）
+function pointerDown(e){
+  e.preventDefault();
+  dragging = true;
+  drager.style.cursor = 'grabbing';
+  const p = getPointer(e);
+  const rect = drager.getBoundingClientRect();
+  offsetX = p.x - rect.left;
+  offsetY = p.y - rect.top;
+}
+function pointerMove(e){
+  if(!dragging) return;
+  const p = getPointer(e);
+  const stageRect = stage.getBoundingClientRect();
+  // 计算元素新位置（相对于舞台）
+  let newLeft = p.x - stageRect.left - offsetX;
+  let newTop = p.y - stageRect.top - offsetY;
+  // 检测是否溢出（简易：允许部分溢出，检测边缘距离）
+  const w = drager.offsetWidth, h = drager.offsetHeight;
+  const near = 14; // 触发边缘提示的距离
+
+  // 更新 hint
+  const leftDist = Math.max(0, -newLeft);
+  const rightDist = Math.max(0, newLeft + w - stage.clientWidth);
+  const topDist = Math.max(0, -newTop);
+  const bottomDist = Math.max(0, newTop + h - stage.clientHeight);
+  let hints = [];
+  if(leftDist>0) hints.push('左溢出');
+  else if(newLeft < near) hints.push('靠近左侧');
+  if(rightDist>0) hints.push('右溢出');
+  else if(newLeft + w > stage.clientWidth - near) hints.push('靠近右侧');
+  if(topDist>0) hints.push('上溢出');
+  else if(newTop < near) hints.push('靠近顶部');
+  if(bottomDist>0) hints.push('下溢出');
+  else if(newTop + h > stage.clientHeight - near) hints.push('靠近底部');
+  edgeHint.textContent = hints.join(' · ');
+
+  // 应用策略：clamp / snap / wrap
+  if(useClamp.checked){
+    // 限制：把元素限制在舞台之内（clamp）
+    newLeft = Math.max(0, Math.min(newLeft, stage.clientWidth - w));
+    newTop = Math.max(0, Math.min(newTop, stage.clientHeight - h));
+    drager.style.left = newLeft + 'px';
+    drager.style.top = newTop + 'px';
+  }else if(useSnap.checked){
+    // 回弹：允许临时溢出，但松开时回到最近的可见位置
+    drager.style.left = newLeft + 'px';
+    drager.style.top = newTop + 'px';
+  }else{
+    // 环绕（wrap）：如果溢出从对侧进入
+    // 先计算 wrapLeft/wrapTop
+    let wrapLeft = newLeft, wrapTop = newTop;
+    if(newLeft + w < 0) wrapLeft = stage.clientWidth - 4; // 刚好从右边出现
+    if(newLeft > stage.clientWidth) wrapLeft = -w + 4;
+    if(newTop + h < 0) wrapTop = stage.clientHeight - 4;
+    if(newTop > stage.clientHeight) wrapTop = -h + 4;
+    drager.style.left = wrapLeft + 'px';
+    drager.style.top = wrapTop + 'px';
+  }
+}
+function pointerUp(e){
+  if(!dragging) return;
+  dragging = false;
+  drager.style.cursor = 'grab';
+  edgeHint.textContent = '';
+  // 若选择 snap 策略且元素现在溢出，则回弹到 clamp 的位置
+  if(useSnap.checked){
+    const w = drager.offsetWidth, h = drager.offsetHeight;
+    const left = parseFloat(drager.style.left || 0);
+    const top = parseFloat(drager.style.top || 0);
+    const clampedLeft = Math.max(0, Math.min(left, stage.clientWidth - w));
+    const clampedTop = Math.max(0, Math.min(top, stage.clientHeight - h));
+    // 使用平滑回弹动画
+    drager.style.transition = 'left 220ms cubic-bezier(.2,.8,.2,1), top 220ms cubic-bezier(.2,.8,.2,1)';
+    drager.style.left = clampedLeft + 'px';
+    drager.style.top = clampedTop + 'px';
+    setTimeout(()=>{ drager.style.transition = ''; }, 250);
+  }
+}
+
+function getPointer(e){
+  if(e.touches && e.touches[0]) return {x: e.touches[0].clientX, y: e.touches[0].clientY};
+  return {x: e.clientX, y: e.clientY};
+}
+
+// 绑定 Pointer Events
+['pointerdown','touchstart','mousedown'].forEach(ev=>drager.addEventListener(ev, pointerDown));
+['pointermove','touchmove','mousemove'].forEach(ev=>document.addEventListener(ev, pointerMove, {passive:false}));
+['pointerup','touchend','mouseup','mouseleave'].forEach(ev=>document.addEventListener(ev, pointerUp));
+
+// 键盘：按空格切换策略（便捷演示）
+window.addEventListener('keydown', e=>{
+  if(e.code==='Space'){
+    if(useClamp.checked) { useSnap.checked=true; useClamp.checked=false; useWrap.checked=false; }
+    else if(useSnap.checked){ useWrap.checked=true; useSnap.checked=false; useClamp.checked=false; }
+    else { useClamp.checked=true; useWrap.checked=false; useSnap.checked=false; }
+  }
+});
+</script>
+
+<script>
+
+/* ===============================
+   基础：鼠标拖拽
+=================================*/
+const canvas = document.getElementById('demo');
+const ctx = canvas.getContext('2d');
+let modeSel = document.getElementById('mode');
+let dragging = false;
+let mx=0,my=0;
+
+canvas.addEventListener('mousedown',()=>dragging=true);
+canvas.addEventListener('mouseup',()=>dragging=false);
+canvas.addEventListener('mousemove',e=>{
+  const r = canvas.getBoundingClientRect();
+  mx=e.clientX-r.left; my=e.clientY-r.top;
+});
+
+/* ===============================
+   1. 2D AABB DEMO
+=================================*/
+let boxA={x:60,y:60,w:80,h:80};
+let boxB={x:200,y:200,w:100,h:100};
+
+function aabb(a,b){
+  return !(a.x+a.w<b.x || a.x>b.x+b.w || a.y+a.h<b.y || a.y>b.y+b.h);
+}
+
+/* ===============================
+   2.5D DEMO（2D 碰撞 + z 排序）
+=================================*/
+let player={x:160,y:230,w:40,h:50,z:0};
+let tree={x:200,y:180,w:60,h:100,z:0};
+
+/* ===============================
+   3D Sphere DEMO
+=================================*/
+let sA={x:-1,y:0,z:0,r:0.6};
+let sB={x:1,y:0,z:0,r:0.6};
+function sphereHit(a,b){
+  const dx=a.x-b.x, dy=a.y-b.y, dz=a.z-b.z;
+  return dx*dx+dy*dy+dz*dz <= (a.r+b.r)*(a.r+b.r);
+}
+
+/* ===============================
+   绘制循环
+=================================*/
+function loop(){
+  ctx.clearRect(0,0,400,400);
+
+  if(modeSel.value==='2d'){
+    // 拖动 boxA
+    if(dragging){ boxA.x=mx-boxA.w/2; boxA.y=my-boxA.h/2; }
+
+    const hit=aabb(boxA,boxB);
+    ctx.fillStyle=hit?'#ff4d6d':'#7dd3fc';
+    ctx.fillRect(boxA.x,boxA.y,boxA.w,boxA.h);
+    ctx.fillStyle='#4dfcb0';
+    ctx.fillRect(boxB.x,boxB.y,boxB.w,boxB.h);
+
+  }else if(modeSel.value==='25d'){
+    // 玩家竖直移动决定遮挡顺序
+    if(dragging){ player.y=my-player.h/2; }
+
+    // 仍然是2D box collision
+    const overlap=aabb(player,tree);
+
+    let renderList=[player,tree];
+    // y 更低者显示在上层（简单 z 排序）
+    renderList.sort((a,b)=>a.y-b.y);
+
+    for(const o of renderList){
+      ctx.fillStyle = o===player ? (overlap?'#ff4d6d':'#7dd3fc') : '#4dfcb0';
+      ctx.fillRect(o.x,o.y,o.w,o.h);
+    }
+
+  }else{
+    // 3D 球体示例：鼠标控制 sA 的 x
+    if(dragging){ sA.x = (mx/400)*4 - 2; }
+
+    const hit=sphereHit(sA,sB);
+
+    // 转换到2D绘制（简单投影）
+    function drawSphere(s,color){
+      let px=(s.x/2)*150+200;
+      let py=(s.z/2)*150+200;
+      let r=s.r*60;
+      ctx.beginPath(); ctx.fillStyle=color;
+      ctx.arc(px,py,r,0,Math.PI*2); ctx.fill();
+    }
+
+    drawSphere(sA, hit?'#ff4d6d':'#7dd3fc');
+    drawSphere(sB, '#4dfcb0');
+  }
+
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>

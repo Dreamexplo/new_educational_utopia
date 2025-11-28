@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>World-13：无红之界（修复版）</title>
+<style>
+  body{margin:0;background:#000;color:#0f0;font-family:monospace;overflow:hidden;}
+  #game{position:relative;width:100vw;height:100vh;background:#0b1a0b;}
+  #player{position:absolute;width:20px;height:20px;background:#0f0;border-radius:50%;box-shadow:0 0 20px #0f0;transition:0.1s;}
+  .room{position:absolute;border:3px solid #006600;background:rgba(1,19,1,0.5);}
+  .room-wall{position:absolute;background:#003300;width:100%;height:100%;pointer-events:none;}
+  .room-door{position:absolute;background:transparent;width:40px;height:100%;right:-20px;pointer-events:none;} /* 简单门 */
+  .wall{background:#003300;}
+  .greenwall{background:#006600;cursor:pointer;}
+  .box{background:#664422;width:30px;height:30px;position:absolute;box-shadow:0 0 10px #ffc;}
+  .proto{ width:24px;height:24px;background:#0ff;border-radius:50%;box-shadow:0 0 30px #0ff;animation:glow 2s infinite;}
+  @keyframes glow{0%,100%{transform:scale(1)}50%{transform:scale(1.3)}}
+  #clock{position:absolute;top:10px;left:10px;background:rgba(0,50,0,0.8);padding:10px;border:2px solid #0f0;border-radius:10px;font-size:20px;}
+  #protoCount{position:absolute;top:50px;left:10px;background:rgba(0,50,0,0.8);padding:5px;border:2px solid #0ff;border-radius:10px;}
+  #currentRoom{position:absolute;top:90px;left:10px;background:rgba(0,50,0,0.8);padding:5px;border:2px solid #0ff;border-radius:10px;}
+  #metaRoom{position:absolute;width:800px;height:600px;background:#000;border:3px solid #0ff;top:50%;left:50%;transform:translate(-50%,-50%);display:none;flex-direction:row;}
+  #codeEditor{width:50%;height:100%;background:#000;color:#0f0;padding:10px;font-size:12px;}
+  #gamePreview{width:50%;height:100%;background:#011301;border-left:3px solid #0ff;}
+  #metaBtn{position:absolute;bottom:20px;left:20px;padding:10px;background:#000;border:2px solid #0ff;cursor:pointer;}
+  button{background:#001100;border:2px solid #0f0;color:#0f0;padding:8px 16px;margin:5px;cursor:pointer;}
+  button:hover{background:#0f0;color:#000;}
+  #wonder{display:none;position:absolute;top:0;left:0;width:100%;height:100%;background:#000;z-index:1000;}
+</style>
+</head>
+<body>
+<div id="game">
+  <div id="player"></div>
+  <div id="clock">时间：8:00</div>
+  <div id="protoCount">原型：0</div>
+  <div id="currentRoom">当前房间：家</div>
+  <button id="metaBtn">进入元编程房间（显示器）</button>
+  
+  <!-- 房间们 -->
+  <div class="room" id="home" style="left:200px;top:600px;width:600px;height:300px;" data-name="家（有钟表）">
+    <div class="room-wall"></div>
+    <div class="room-door" style="top:0;"></div>
+  </div>
+  <div class="room" id="sokoban" style="left:200px;top:100px;width:600px;height:400px;" data-name="推箱子房间">
+    <div class="room-wall"></div>
+    <div class="room-door" style="top:0;"></div>
+  </div>
+  <div class="room" id="tetris" style="left:900px;top:100px;width:400px;height:400px;" data-name="俄罗斯方块房间">
+    <div class="room-wall"></div>
+    <div class="room-door" style="top:0;"></div>
+  </div>
+  <div class="room" id="wonder" style="left:900px;top:600px;width:600px;height:300px;" data-name="午夜剧场（无钟表）">
+    <div class="room-wall"></div>
+    <div class="room-door" style="top:0;"></div>
+  </div>
+  
+  <!-- 元编程房间 -->
+  <div id="metaRoom">
+    <textarea id="codeEditor"></textarea>
+    <div id="gamePreview"></div>
+    <button onclick="runCode()">运行修改</button>
+    <button onclick="closeMeta()">退出</button>
+  </div>
+  
+  <!-- 世界奇观 -->
+  <div id="wonderShow">
+    <h1 style="text-align:center;color:#0ff;margin-top:200px;">世界奇观：第十三小时</h1>
+    <p style="text-align:center;font-size:24px;">极光在倒置的城市上舞蹈，巨鲸从星河中飞过……</p>
+  </div>
+</div>
+
+<script>
+// ==================== 核心变量 ====================
+let px = 500, py = 400; // 起始中央，靠近所有房间
+let hour = 8, minute = 0;
+let protos = 0;
+let inMeta = false;
+let gameCode = document.documentElement.outerHTML;
+const rooms = ['home', 'sokoban', 'tetris', 'wonder']; // 房间ID
+
+// ==================== 初始化房间 ====================
+// 推箱子房间内墙和箱子
+const sokoban = {walls:[],boxes:[]};
+const sokobanRoom = document.getElementById('sokoban');
+for(let x=0;x<18;x++)for(let y=0;y<12;y++){
+  if(Math.random()<0.2 && (x<3||x>14||y<2||y>9)){
+    const w = document.createElement('div');
+    w.className = 'greenwall';
+    w.style.left = (33*x)+'px';
+    w.style.top = (33*y)+'px';
+    w.style.width = w.style.height = '30px';
+    w.style.position = 'absolute';
+    sokobanRoom.appendChild(w);
+    sokoban.walls.push(w);
+  }
+}
+for(let i=0;i<5;i++){
+  const b = document.createElement('div');
+  b.className = 'box';
+  b.style.left = (100*i)+'px';
+  b.style.top = '200px';
+  sokobanRoom.appendChild(b);
+  sokoban.boxes.push(b);
+}
+
+// 俄罗斯方块房间内墙
+const tetrisBoard = [];
+const tetrisRoom = document.getElementById('tetris');
+for(let y=0;y<12;y++){
+  tetrisBoard[y]=[];
+  for(let x=0;x<10;x++){
+    tetrisBoard[y][x]=0;
+    if(x===0||x===9||y===11){
+      const w=document.createElement('div');
+      w.className='wall';
+      w.style.left=(40*x)+'px';
+      w.style.top=(40*y)+'px';
+      w.style.width='36px';w.style.height='36px';
+      w.style.position='absolute';
+      tetrisRoom.appendChild(w);
+    }
+  }
+}
+let currentPiece = null;
+function newPiece(){
+  const shapes = [[[1,1,1,1]],[[1,1],[1,1]],[[1,1,1],[0,1,0]],[[1,1,1],[1,0,0]]];
+  const s = shapes[Math.floor(Math.random()*shapes.length)];
+  currentPiece = {shape:s, x:4, y:0, color:'#0f0'};
+  drawPiece();
+}
+function drawPiece(){
+  if(!currentPiece) return;
+  document.querySelectorAll('[class^="tetrisCell"]').forEach(c=>c.remove());
+  for(let y=0;y<currentPiece.shape.length;y++){
+    for(let x=0;x<currentPiece.shape[y].length;x++){
+      if(currentPiece.shape[y][x]){
+        const cell=document.createElement('div');
+        cell.className=`tetrisCell${currentPiece.x+x}_${currentPiece.y+y}`;
+        cell.style.position='absolute';
+        cell.style.background='#0f0';
+        cell.style.left=(40*(currentPiece.x+x))+'px';
+        cell.style.top=(40*(currentPiece.y+y))+'px';
+        cell.style.width='36px';cell.style.height='36px';
+        tetrisRoom.appendChild(cell);
+      }
+    }
+  }
+}
+newPiece();
+
+// ==================== 玩家移动 ====================
+document.addEventListener('keydown', e=>{
+  if(inMeta) return;
+  let dx=0,dy=0;
+  if(e.key==='ArrowLeft' || e.key==='a') dx=-15;
+  if(e.key==='ArrowRight' || e.key==='d') dx=15;
+  if(e.key==='ArrowUp' || e.key==='w') dy=-15;
+  if(e.key==='ArrowDown' || e.key==='s') dy=15;
+  if(e.key===' ' && currentPiece) {
+    currentPiece.y++;
+    drawPiece();
+    checkLand();
+    return;
+  }
+  if((e.key==='ArrowLeft' || e.key==='ArrowRight') && currentPiece){
+    currentPiece.x += e.key==='ArrowLeft'?-1:1;
+    drawPiece();
+    return;
+  }
+  
+  let newx = px+dx, newy=py+dy;
+  
+  // 简单碰撞检测：不让穿墙，但允许进房间（门宽40px）
+  let blocked = false;
+  document.querySelectorAll('.room-wall').forEach(wall => {
+    const rect = wall.getBoundingClientRect();
+    const playerRect = {left: newx, top: newy, right: newx+20, bottom: newy+20};
+    if (playerRect.right > rect.left + 3 && playerRect.left < rect.right - 3 &&
+        playerRect.bottom > rect.top + 3 && playerRect.top < rect.bottom - 3) {
+      blocked = true;
+    }
+  });
+  if (!blocked) {
+    px = newx; py = newy;
+  }
+  
+  document.getElementById('player').style.left = px+'px';
+  document.getElementById('player').style.top = py+'px';
+  
+  // 推箱子（只在推箱子房间）
+  if (document.getElementById('sokoban').contains(document.elementFromPoint(px, py))) {
+    sokoban.boxes.forEach(b=>{
+      const bRect = b.getBoundingClientRect();
+      const pRect = {left: px, top: py, right: px+20, bottom: py+20};
+      if (pRect.right > bRect.left && pRect.left < bRect.right &&
+          pRect.bottom > bRect.top && pRect.top < bRect.bottom) {
+        const bx = parseInt(b.style.left) + dx;
+        const by = parseInt(b.style.top) + dy;
+        let canPush = true;
+        // 检查箱子推到绿色墙
+        sokoban.walls.forEach(w=>{
+          const wRect = w.getBoundingClientRect();
+          const boxRect = {left: bx + 200, top: by + 100, right: bx + 230, bottom: by + 130}; // 相对房间坐标
+          if (boxRect.right > wRect.left && boxRect.left < wRect.right &&
+              boxRect.bottom > wRect.top && boxRect.top < wRect.bottom) {
+            if(w.className==='greenwall'){
+              w.style.background='#003300';
+              w.className='wall';
+            } else canPush=false;
+          }
+        });
+        if(canPush){
+          b.style.left = (bx - 200) + 'px'; // 相对调整
+          b.style.top = (by - 100) + 'px';
+        }
+      }
+    });
+  }
+  
+  // 更新当前房间
+  updateCurrentRoom();
+});
+
+// 更新当前房间显示
+function updateCurrentRoom() {
+  let roomName = '未知';
+  rooms.forEach(r => {
+    const room = document.getElementById(r);
+    const rect = room.getBoundingClientRect();
+    if (px > rect.left && px < rect.right && py > rect.top && py < rect.bottom) {
+      roomName = room.dataset.name;
+    }
+  });
+  document.getElementById('currentRoom').innerText = `当前房间：${roomName}`;
+}
+
+// 检查俄罗斯方块落地和对称
+function checkLand(){
+  if(currentPiece.y + currentPiece.shape.length >=12){
+    lockPiece();
+    checkSymmetry();
+    newPiece();
+  }
+}
+function lockPiece(){
+  for(let y=0;y<currentPiece.shape.length;y++)for(let x=0;x<currentPiece.shape[y].length;x++)if(currentPiece.shape[y][x]){
+    tetrisBoard[currentPiece.y+y][currentPiece.x+x]=1;
+  }
+}
+function checkSymmetry(){
+  let symmetric = true;
+  for(let y=0;y<12;y++){
+    for(let x=0;x<5;x++){
+      if(tetrisBoard[y][x] !== tetrisBoard[y][9-x]) symmetric=false;
+    }
+  }
+  if(symmetric){
+    const proto = document.createElement('div');
+    proto.className='proto';
+    proto.style.left='1100px';
+    proto.style.top='200px';
+    document.getElementById('game').appendChild(proto);
+    setTimeout(()=>proto.remove(),10000);
+    protos++;
+    document.getElementById('protoCount').innerText='原型：'+protos;
+  }
+}
+
+// ==================== 时间系统 ====================
+setInterval(()=>{
+  if(inMeta) return;
+  minute += 5;
+  if(minute>=60){ minute=0; hour++; }
+  if(hour>13) hour=1;
+  document.getElementById('clock').innerText=`时间：${hour}:${minute<10?'0':''}${minute}`;
+  
+  // 12点睡觉（在家）
+  if(hour===12 && minute===0 && document.getElementById('home').contains(document.elementFromPoint(px, py))){
+    alert("午夜已到，你沉沉睡去……");
+    px=500; py=750; hour=8; minute=0;
+    document.getElementById('player').style.left='500px';
+    document.getElementById('player').style.top='750px';
+  }
+  
+  // 13点世界奇观（午夜剧场）
+  if(hour===13 && minute===0 && document.getElementById('wonder').contains(document.elementFromPoint(px, py))){
+    document.getElementById('wonderShow').style.display='block';
+    setTimeout(()=>{document.getElementById('wonderShow').style.display='none'; hour=8;},8000);
+  }
+},1000);
+
+// ==================== 元编程房间 ====================
+document.getElementById('metaBtn').onclick=()=>{
+  inMeta=true;
+  document.getElementById('metaRoom').style.display='flex';
+  document.getElementById('codeEditor').value = document.documentElement.outerHTML;
+  document.getElementById('gamePreview').innerHTML = document.getElementById('game').innerHTML;
+};
+function closeMeta(){ inMeta=false; document.getElementById('metaRoom').style.display='none'; }
+function runCode(){
+  const newCode = document.getElementById('codeEditor').value;
+  if(newCode.includes('red') || newCode.includes('#f00') || newCode.includes('#ff0000') || newCode.includes('rgb(255,0,0') || newCode.includes('rgba(255,0,0')){
+    document.body.innerHTML='<h1 style="color:#f00;text-align:center;margin-top:300px;">红色污染检测到<br>世界已重启。</h1>';
+    return;
+  }
+  document.open();
+  document.write(newCode);
+  document.close();
+}
+
+// 初始化
+updateCurrentRoom();
+setInterval(updateCurrentRoom, 500);
+
+alert("修复版加载！用WASD移动绿点进入房间（从门钻）。现在有碰撞，但房间可进！试试推箱子或等13点奇观～");
+</script>
+</body>
+</html>

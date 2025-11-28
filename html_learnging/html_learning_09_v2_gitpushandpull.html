@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<!-- 声明HTML5文档类型，确保浏览器以标准模式渲染 -->
+<html lang="zh-CN">
+<!-- 根元素，设置语言为简体中文，提升可访问性和SEO -->
+<head>
+  <meta charset="UTF-8">
+  <!-- 设置字符编码为UTF-8，支持中文，避免乱码 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- 配置视口，适配移动设备，初始缩放为1 -->
+  <title>Git安装、命令与push/pull排查教程</title>
+  <!-- 页面标题，描述教程主题 -->
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    /* CSS重置：清除默认边距和内边距，统一盒模型，确保跨浏览器一致性 */
+
+    body {
+      font-family: "Microsoft YaHei", Arial, sans-serif;
+      background: linear-gradient(to bottom, #f4f4f9, #e0e0e8);
+      margin: 20px;
+      line-height: 1.6;
+      color: #333;
+      animation: fadeIn 1s ease-in;
+    }
+    /* 页面主体：微软雅黑字体，渐变背景，20px边距，行高1.6，淡入动画增强生动性 */
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    /* 淡入动画关键帧，页面加载时平滑过渡 */
+
+    h1, h2 {
+      color: #2c3e50;
+      text-align: center;
+      text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+    }
+    /* 标题：深蓝颜色，居中，带轻微阴影，增强视觉效果 */
+
+    .section {
+      max-width: 900px;
+      margin: 20px auto;
+      background: #fff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+      transition: transform 0.3s;
+    }
+    /* 内容区域：最大宽度900px，居中，白底，圆角，阴影，hover缩放效果 */
+
+    .section:hover {
+      transform: scale(1.02);
+    }
+    /* 内容区域hover时放大，增加互动感 */
+
+    .tab-container {
+      max-width: 900px;
+      margin: 20px auto;
+      background: #fff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+    }
+    /* Tab容器：浅灰背景，圆角，边距和内边距，与section一致对齐 */
+
+    .tab-links {
+      display: flex;
+      justify-content: center;
+      background: #eee;
+      padding: 10px;
+      border-bottom: 1px solid #ccc;
+    }
+    /* Tab按钮区域：flex居中，浅灰背景，底部边框 */
+
+    .tab-links button {
+      background: #ddd;
+      border: none;
+      padding: 10px 20px;
+      cursor: pointer;
+      margin: 0 5px;
+      border-radius: 8px;
+      transition: background 0.3s, color 0.3s, transform 0.2s, box-shadow 0.2s;
+    }
+    /* Tab按钮：灰色背景，无边框，圆角，平滑过渡，支持浮动效果 */
+
+    .tab-links button.active {
+      background: #3498db;
+      color: #fff;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }
+    /* 激活按钮：蓝色背景，白字，上移浮动，增加阴影 */
+
+    .tab-content {
+      display: none;
+      padding: 20px;
+      background: #fff;
+      border-radius: 0 0 8px 8px;
+      animation: slideIn 0.5s ease-out, float 0.3s ease-in-out;
+    }
+    /* Tab内容：默认隐藏，白底，圆角，结合滑入和浮动动画 */
+
+    @keyframes slideIn {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    /* 滑入动画：内容显示时平滑过渡 */
+
+    @keyframes float {
+      0% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+      100% { transform: translateY(0); }
+    }
+    /* 浮动动画：内容区域轻微上下浮动 */
+
+    .tab-content.active {
+      display: block;
+    }
+    /* 激活Tab内容：显示为块元素 */
+
+    pre {
+      background: #f4f4f4;
+      padding: 15px;
+      border-left: 5px solid #3498db;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 14px;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+    }
+    /* 代码块：浅灰背景，蓝色边框，圆角，滚动，内阴影增强立体感 */
+
+    code {
+      background: #f4f4f4;
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: #d14;
+    }
+    /* 行内代码：浅灰背景，红色文字，圆角 */
+
+    .image-section {
+      text-align: center;
+      margin: 20px 0;
+    }
+    /* 图片区域：居中，上下边距 */
+
+    .image-section img {
+      max-width: 80%;
+      height: auto;
+      border: 2px solid #3498db;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+      transition: transform 0.3s;
+    }
+    /* 图片：最大80%宽，蓝色边框，圆角，阴影，hover放大 */
+
+    .image-section img:hover {
+      transform: scale(1.05);
+    }
+    /* 图片hover时放大，增加互动性 */
+
+    ul, ol {
+      padding-left: 20px;
+    }
+    /* 列表：左侧内边距 */
+
+    li {
+      margin-bottom: 10px;
+    }
+    /* 列表项：底部间距，提高可读性 */
+  </style>
+  <!-- 样式结束：定义页面外观、动画、互动效果，确保生动 -->
+</head>
+<!-- 头部结束：包含元数据和样式 -->
+
+<body>
+  <h1>🔍 Git安装、命令与push/pull排查教程</h1>
+  <!-- 主标题：带放大镜表情，介绍教程主题，居中生动 -->
+
+  <p>本教程结合Git的安装（Windows/Mac/Linux）、常用命令、push/pull操作教程，以及常见上传失败的排查过程。使用互动Tab跳转功能，点击切换不同部分。内容基于GitHub文档、DataCamp教程和Stack Overflow等来源。</p>
+  <!-- 简介段落：概述教程内容，强调互动和来源 -->
+
+  <div class="tab-container">
+    <!-- Tab容器：用于切换教程步骤，增强互动性 -->
+
+    <div class="tab-links">
+      <button class="active" onclick="openTab('install')">Git安装</button>
+      <!-- 默认激活按钮：Git安装 -->
+      <button onclick="openTab('commands')">常用命令</button>
+      <!-- 按钮：常用命令 -->
+      <button onclick="openTab('pushpull')">push/pull操作</button>
+      <!-- 按钮：push/pull操作 -->
+      <button onclick="openTab('troubleshoot')">排查过程</button>
+      <!-- 按钮：排查过程 -->
+    </div>
+    <!-- Tab按钮区域结束 -->
+
+    <div id="install" class="tab-content active">
+      <!-- 步骤1 Tab内容，默认显示 -->
+      <h2>Git安装</h2>
+      <!-- 标题：Git安装 -->
+
+      <p>Git可以安装在Windows、Mac、Linux上。以下是各平台的步骤。</p>
+      <!-- 讲解：安装步骤 -->
+
+      <h3>Windows</h3>
+      <pre><code>
+# 下载安装程序
+从 https://git-scm.com/download/win 下载并运行安装程序
+# 安装后验证
+git --version
+      </code></pre>
+      <!-- 代码示例：Windows安装 -->
+
+      <h3>Mac</h3>
+      <pre><code>
+# 使用Homebrew
+brew install git
+# 或Xcode工具
+xcode-select --install
+# 验证
+git --version
+      </code></pre>
+      <!-- 代码示例：Mac安装 -->
+
+      <h3>Linux</h3>
+      <pre><code>
+# Ubuntu/Debian
+sudo apt update
+sudo apt install git
+# CentOS/Fedora
+sudo dnf install git
+# 验证
+git --version
+      </code></pre>
+      <!-- 代码示例：Linux安装 -->
+
+      <div class="image-section"><grok:render card_id="14d032" card_type="image_card" type="render_searched_image">
+<argument name="image_id">1</argument>
+<argument name="caption">"Grok: Git安装截图（来源：The Server Side），展示Windows安装过程。"</argument>
+<argument name="align">"CENTER"</argument>
+<argument name="size">"LARGE"</argument>
+</grok:render>
+      </div>
+    </div>
+    <!-- 步骤1 Tab结束 -->
+
+    <div id="commands" class="tab-content">
+      <!-- 步骤2 Tab内容 -->
+      <h2>常用命令</h2>
+      <!-- 标题：常用命令 -->
+
+      <p>Git常用命令包括初始化、添加、提交、分支等。以下是基础命令列表。</p>
+      <!-- 讲解：常用命令 -->
+
+      <pre><code>
+# 初始化仓库
+git init
+# 添加文件
+git add file.txt
+# 提交变更
+git commit -m "Initial commit"
+# 查看状态
+git status
+# 查看日志
+git log
+# 创建分支
+git branch feature
+# 切换分支
+git checkout feature
+# 合并分支
+git merge feature
+# 克隆仓库
+git clone https://github.com/repo.git
+      </code></pre>
+      <!-- 代码示例：常用命令 -->
+
+      <div class="image-section"><grok:render card_id="110717" card_type="image_card" type="render_searched_image">
+<argument name="image_id">0</argument>
+<argument name="caption">"Grok: Git常用命令速查表（来源：Reddit），展示命令概述。"</argument>
+<argument name="align">"CENTER"</argument>
+<argument name="size">"LARGE"</argument>
+</grok:render>
+      </div>
+    </div>
+    <!-- 步骤2 Tab结束 -->
+
+    <div id="pushpull" class="tab-content">
+      <!-- 步骤3 Tab内容 -->
+      <h2>push/pull操作</h2>
+      <!-- 标题：push/pull操作 -->
+
+      <p>push上传本地变更到远程，pull拉取远程变更到本地。以下是教程与示例。</p>
+      <!-- 讲解：push/pull操作 -->
+
+      <h3>push示例</h3>
+      <pre><code>
+# 添加远程仓库
+git remote add origin https://github.com/yourusername/repo.git
+# 推送主分支
+git push -u origin main
+      </code></pre>
+      <!-- 代码示例：push -->
+
+      <h3>pull示例</h3>
+      <pre><code>
+# 拉取远程变更
+git pull origin main
+      </code></pre>
+      <!-- 代码示例：pull -->
+
+      <div class="image-section"><grok:render card_id="94f75e" card_type="image_card" type="render_searched_image">
+<argument name="image_id">2</argument>
+<argument name="caption">"Grok: Git push/pull流程图（来源：Reddit），展示操作流程。"</argument>
+<argument name="align">"CENTER"</argument>
+<argument name="size">"LARGE"</argument>
+</grok:render>
+      </div>
+    </div>
+    <!-- 步骤3 Tab结束 -->
+
+    <div id="troubleshoot" class="tab-content">
+      <!-- 步骤4 Tab内容 -->
+      <h2>上传失败排查过程</h2>
+      <!-- 标题：上传失败排查 -->
+
+      <p>如果push失败，常见原因包括网络问题、认证失败、文件过大等。以下是逐步骤排查。</p>
+      <!-- 讲解：排查过程 -->
+
+      <ol>
+        <li>检查网络：运行<code>ping github.com</code>。</li>
+        <!-- 排查1 -->
+        <li>检查远程URL：运行<code>git remote -v</code>，确保正确。</li>
+        <!-- 排查2 -->
+        <li>检查认证：使用SSH或PAT（见认证教程）。</li>
+        <!-- 排查3 -->
+        <li>文件过大：使用Git LFS安装<code>git lfs install</code>，跟踪大文件<code>git lfs track "*.mp4"</code>。</li>
+        <!-- 排查4 -->
+        <li>分支不匹配：运行<code>git pull origin main --allow-unrelated-histories</code>。</li>
+        <!-- 排查5 -->
+      </ol>
+      <!-- 有序列表：排查步骤 -->
+
+      <div class="image-section"><grok:render card_id="40dfeb" card_type="image_card" type="render_searched_image">
+<argument name="image_id">3</argument>
+<argument name="caption">"Grok: Git错误排查流程图（来源：Dev Metal），展示常见问题解决。"</argument>
+<argument name="align">"CENTER"</argument>
+<argument name="size">"LARGE"</argument>
+</grok:render>
+      </div>
+    </div>
+    <!-- 步骤4 Tab结束 -->
+  </div>
+  <!-- Tab容器结束 -->
+
+  <div class="section">
+    <!-- 内容区域：注意事项 -->
+    <h2>注意事项</h2>
+    <!-- 标题：注意事项 -->
+
+    <ul>
+      <li>安装后配置用户名和邮箱：<code>git config --global user.name "Your Name"</code>和<code>git config --global user.email "email@example.com"</code>。</li>
+      <!-- 注意1 -->
+      <li>使用SSH避免认证问题。</li>
+      <!-- 注意2 -->
+      <li>大文件使用Git LFS。</li>
+      <!-- 注意3 -->
+      <li>定期备份仓库。</li>
+      <!-- 注意4 -->
+    </ul>
+    <!-- 无序列表：注意事项 -->
+  </div>
+  <!-- 注意事项区域结束 -->
+
+  <script>
+    // Tab切换功能
+    document.addEventListener('DOMContentLoaded', function() {
+      // 确保DOM加载完成，避免函数未定义
+      window.openTab = function(tabName) {
+        // 定义openTab函数，接收Tab ID
+        console.log('切换到Tab:', tabName); // 调试日志，验证切换
+        document.querySelectorAll('.tab-content').forEach(content => {
+          content.style.display = 'none';
+          content.classList.remove('active');
+        });
+        // 隐藏所有内容，移除active类
+        document.getElementById(tabName).style.display = 'block';
+        // 显示目标内容
+        document.getElementById(tabName).classList.add('active');
+        // 添加active类
+        document.querySelectorAll('.tab-links button').forEach(button => {
+          button.classList.remove('active');
+          if (button.getAttribute('onclick') === `openTab('${tabName}')`) {
+            button.classList.add('active');
+          }
+        });
+        // 更新按钮active状态
+      };
+      openTab('install'); // 初始化：显示install Tab
+    });
+  </script>
+  <!-- 脚本结束：实现Tab切换，确保所有Tab正常显示 -->
+</body>
+<!-- 页面主体结束 -->
+</html>
+<!-- HTML文档结束 -->

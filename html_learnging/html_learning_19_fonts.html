@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTML 字体、字号、行距、对齐方式 完全教程（带实时演示）</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(to bottom, #f8fafc, #e2e8f0);
+            color: #2d3748;
+            line-height: 1.7;
+            padding: 20px 0;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        header {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            text-align: center;
+            padding: 40px 20px;
+        }
+        h1 { margin: 0; font-size: 2.2em; }
+        h2 {
+            color: #2c3e50;
+            border-left: 5px solid #3498db;
+            padding-left: 15px;
+            margin-top: 40px;
+        }
+        .demo-box {
+            background: #f8f9fa;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 25px;
+            margin: 25px 0;
+            font-size: 16px;
+        }
+        .code {
+            background: #2d3748;
+            color: #f7fafc;
+            padding: 18px;
+            border-radius: 10px;
+            overflow-x: auto;
+            margin: 20px 0;
+            font-family: Consolas, Monaco, monospace;
+        }
+        .tip {
+            background: #d1f2eb;
+            border-left: 5px solid #27ae60;
+            padding: 15px;
+            border-radius: 0 8px 8px 0;
+            margin: 25px 0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>HTML 字体、字号、行距、对齐方式<br>完全控制教程（12种场景实操）</h1>
+        <p style="font-size:1.2em;opacity:0.9;margin-top:15px;">一行代码搞定所有排版需求</p>
+    </header>
+
+    <div style="padding:30px 40px;">
+
+        <!-- 1. 全局字体设置 -->
+        <h2>1. 全局字体设置（推荐写法）</h2>
+        <div class="demo-box">
+            这段文字使用了全局字体：微软雅黑 + 备用字体<br>
+            英文和数字也更清晰美观
+        </div>
+        <div class="code">
+/* 推荐全局字体写法（中英兼容） */
+body {
+    font-family: "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+}</div>
+
+        <!-- 2. 字号控制 -->
+        <h2>2. 字号控制（px、em、rem 对比）</h2>
+        <div class="demo-box" style="font-size:16px;">基准 16px（推荐）</div>
+        <div class="demo-box" style="font-size:20px;">20px 固定像素</div>
+        <div class="demo-box" style="font-size:1.25rem;">1.25rem = 20px（推荐！可随根字体缩放）</div>
+        <div class="demo-box" style="font-size:1.5em;">1.5em（相对父元素）</div>
+        <div class="code">
+/* 最佳实践：设置根字体 + 用 rem */
+html { font-size: 16px; }        /* 根字体 */
+.title { font-size: 2rem; }      /* 32px */
+.text  { font-size: 1rem; }      /* 16px */
+.small { font-size: 0.875rem; }  /* 14px */</div>
+
+        <!-- 3. 行距控制 -->
+        <h2>3. 行距控制（line-height 最重要！）</h2>
+        <div class="demo-box" style="line-height:1;">行距1倍：文字挤在一起（不推荐）</div>
+        <div class="demo-box" style="line-height:1.6;">行距1.6倍：最舒适阅读（强烈推荐）</div>
+        <div class="demo-box" style="line-height:2;">行距2倍：适合标题或强调段落</div>
+        <div class="demo-box" style="line-height:50px;">固定50px行距（适合高度固定容器）</div>
+        <div class="code">
+/* 推荐值 */
+p { line-height: 1.7; }        /* 普通段落 */
+h1, h2 { line-height: 1.3; }   /* 标题行距稍紧 */
+.button { line-height: 50px; } /* 垂直居中神器 */</div>
+
+        <!-- 4. 文字对齐方式 -->
+        <h2>4. 文字对齐方式（text-align）</h2>
+        <div class="demo-box" style="text-align:left;background:#fff;">左对齐（默认，最适合正文）</div>
+        <div class="demo-box" style="text-align:center;">居中对齐（标题、按钮、卡片常用）</div>
+        <div class="demo-box" style="text-align:right;">右对齐（价格、时间、倒计时常用）</div>
+        <div class="demo-box" style="text-align:justify;text-align-last:justify;">
+            两端对齐：适合报纸、杂志、长段落排版，非常专业美观。最后一行的处理也很完美。
+        </div>
+        <div class="code">
+text-align: left;     /* 左对齐（默认） */
+text-align: center;   /* 居中 */
+text-align: right;    /* 右对齐 */
+text-align: justify;  /* 两端对齐（专业排版必备） */</div>
+
+        <!-- 5. 字体粗细 -->
+        <h2>5. 字体粗细（font-weight）</h2>
+        <div class="demo-box">
+            <div style="font-weight:300;">300 细体（Light）</div>
+            <div style="font-weight:400;">400 正常（Regular）</div>
+            <div style="font-weight:500;">500 中等（Medium）</div>
+            <div style="font-weight:700;">700 粗体（Bold）</div>
+            <div style="font-weight:900;">900 特粗（Black）</div>
+        </div>
+
+        <!-- 6. 字体风格（斜体） -->
+        <h2>6. 字体风格（font-style）</h2>
+        <div class="demo-box">
+            <span style="font-style:normal;">normal 正常</span><br>
+            <span style="font-style:italic;">italic 斜体（美观）</span><br>
+            <span style="font-style:oblique;">oblique 倾斜（强制倾斜）</span>
+        </div>
+
+        <!-- 7. 首行缩进（专业排版） -->
+        <h2>7. 首行缩进（text-indent）—— 中文排版必备</h2>
+        <div class="demo-box" style="text-indent:2em;">
+            这是一个标准的中文章落，首行自动空两格（2em），这是最专业的中文排版方式。出版社、论文、小说都这样写。
+        </div>
+        <div class="code">
+p { text-indent: 2em; }   /* 中文段落首行缩进两格（标准！） */</div>
+
+        <!-- 8. 字母间距（letter-spacing） -->
+        <h2>8. 字母间距（英文标题更美）</h2>
+        <div class="demo-box" style="font-size:2em;font-weight:bold;">
+            <div style="letter-spacing:0;">NORMAL TEXT</div>
+            <div style="letter-spacing:5px;">W I D E R</div>
+            <div style="letter-spacing:-1px;">Tighter</div>
+        </div>
+
+        <!-- 9. 垂直居中神器（line-height） -->
+        <h2>9. 单行文字垂直居中（line-height 经典技巧）</h2>
+        <div style="height:100px;background:#3498db;color:white;text-align:center;line-height:100px;font-size:2em;">
+            我在容器正中间
+        </div>
+        <div class="code">
+.div {
+    height: 100px;
+    line-height: 100px;   /* 高度 = 行高等于垂直居中 */
+}</div>
+
+        <!-- 10. 综合推荐配置（复制即用） -->
+        <h2>10. 最终推荐配置（99%项目直接复制）</h2>
+        <div class="tip">
+            <strong>最舒服、最专业的排版设置（强烈推荐！）</strong><br><br>
+            body { font-family: "Microsoft YaHei", sans-serif; line-height: 1.7; }<br>
+            p { text-indent: 2em; margin: 1.5em 0; text-align: justify; }<br>
+            h1, h2, h3 { line-height: 1.3; font-weight: 700; }<br>
+            html { font-size: 16px; }<br>
+            .title { font-size: 2rem; text-align: center; letter-spacing: 2px; }
+        </div>
+
+        <!-- 总结表格 -->
+        <h2>快速对照表（保存收藏）</h2>
+        <table style="width:100%;border-collapse:collapse;background:white;">
+            <thead style="background:#2c3e50;color:white;">
+                <tr><th>属性</th><th>推荐值</th><th>说明</th></tr>
+            </thead>
+            <tbody style="text-align:left;">
+                <tr><td>font-family</td><td>"Microsoft YaHei", sans-serif</td><td>中英都好看</td></tr>
+                <tr style="background:#f8f9fa;"><td>font-size</td><td>16px（根） + rem</td><td>可缩放</td></tr>
+                <tr><td>line-height</td><td>1.7（正文） / 1.3（标题）</td><td>最舒适</td></tr>
+                <tr style="background:#f8f9fa;"><td>text-align</td><td>justify（正文） / center（标题）</td><td>专业感爆棚</td></tr>
+                <tr><td>text-indent</td><td>2em</td><td>中文必备</td></tr>
+                <tr style="background:#f8f9fa;"><td>font-weight</td><td>400（正文） / 700（标题）</td><td>清晰层次</td></tr>
+            </tbody>
+        </table>
+
+        <div style="text-align:center;margin:50px 0;font-size:2em;color:#27ae60;font-weight:bold;">
+            记住这一个文件，所有排版问题全部解决！
+        </div>
+
+    </div>
+</div>
+
+</body>
+</html>

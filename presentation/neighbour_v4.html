@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>邻域可视化（优化版）</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column; /* 1. 布局改为垂直 */
+            background-color: #f0f0f0;
+            margin: 0;
+            height: 100vh;
+        }
+        #top-bar { /* 1. 新增顶部栏 */
+            padding: 10px;
+            background-color: #e0e0e0;
+            border-bottom: 1px solid #ccc;
+        }
+        #controls {
+            margin-bottom: 10px; /* 1. 调整边距 */
+        }
+        #main-content { /* 1. 新增主内容容器 */
+            display: flex;
+            flex-direction: row;
+            flex-grow: 1; /* 占据剩余空间 */
+            padding: 10px;
+            overflow: hidden; /* 防止溢出 */
+        }
+        #grid {
+            border: 1px solid #000;
+            background-color: #fff;
+        }
+        #dualPanel {
+            display: none;
+            margin-left: 20px;
+        }
+        #dualGrid {
+            border: 1px solid #000;
+            background-color: #fff;
+        }
+        #sidebar {
+            width: 300px;
+            min-width: 300px; /* 防止被压缩 */
+            margin-left: 20px;
+            padding: 10px;
+            background-color: #e0e0e0;
+            border-radius: 5px;
+            overflow-y: auto; /* 侧边栏可滚动 */
+        }
+        #sidebar div {
+            margin-bottom: 20px;
+        }
+        #sidebar img {
+            width: 100px;
+            height: auto;
+            display: block;
+        }
+        #instructions {
+            margin-top: 20px;
+            padding: 10px;
+            background-color: #d0d0d0;
+            border-radius: 5px;
+        }
+        #music-credit {
+            font-size: 12px;
+            color: #666;
+            margin-top: 10px;
+        }
+        #music-status {
+            font-size: 14px;
+            color: #333;
+            margin-left: 10px;
+            display: inline-block;
+        }
+        #levelInfo {
+            margin-top: 10px;
+            font-family: Arial;
+        }
+    </style>
+</head>
+<body>
+    <audio id="bgMusic" loop>
+        <source src="https://incompetech.com/music/royalty-free/mp3-royaltyfree/Carefree.mp3" type="audio/mpeg">
+        您的浏览器不支持音频播放。
+    </audio>
+
+    <div id="top-bar">
+        <div id="controls">
+            <button id="playMusic" onclick="toggleMusic()">播放音乐（轻快舒缓）</button>
+            <span id="music-status">音乐未播放</span>
+            <label for="type">邻域类型：</label>
+            <select id="type">
+                <option value="von">冯诺依曼</option>
+                <option value="moore">摩尔</option>
+                <option value="diagonal">对角</option>
+                <option value="hex">六边形</option>
+            </select>
+            <label for="size">网格大小（方形：行x列；六边形：半径）：</label>
+            <input id="size" type="number" value="10" min="5" max="50">
+            <label for="levels">最大层级：</label>
+            <input id="levels" type="number" value="3" min="1" max="5">
+            <label for="mode">模式：</label>
+            <select id="mode">
+                <option value="static">静态</option>
+                <option value="dynamic">动态</option>
+            </select>
+            <button onclick="generateGrid()">生成网格</button>
+            <button onclick="toggleDual()">切换对偶图</button>
+        </div>
+        <div id="music-credit">音乐：Carefree by Kevin MacLeod (incompetech.com)，许可：Creative Commons: By Attribution 3.0</div>
+    </div>
+
+    <div id="main-content">
+        <div id="main">
+            <canvas id="grid" width="800" height="600"></canvas>
+            <div id="levelInfo"></div>
+            <div id="instructions">
+                <h3>使用说明</h3>
+                <p>1. 点击“播放音乐”按钮启动轻快舒缓的背景音乐（浏览器要求用户交互）。再次点击可暂停。</p>
+                <p>2. 选择邻域类型、网格大小、最大层级和模式，然后点击“生成网格”。</p>
+                <p>3. 静态模式：鼠标点击网格点显示邻域颜色（不显示数字）。（已更新：每次点击会重置网格）</p>
+                <p>4. 动态模式：鼠标移动时实时更新。单元格会显示其作为中心点邻域的**所有层级**，以逗号分隔（例如 "2,0" 表示既是0级也是2级邻域）。颜色由最低层级决定，字体大小由最高层级决定。</p>
+                <p>5. 侧边栏显示各邻域发明人图片和介绍。</p>
+                <p>6. 音乐为公开免版税资源，循环播放。</p>
+                <p>7. 点击“切换对偶图”展开/折叠对偶图窗口，显示邻域的**连接图**（非树状），箭头粗细代表层级。</p>
+            </div>
+        </div>
+
+        <div id="dualPanel">
+            <canvas id="dualGrid" width="400" height="600"></canvas>
+        </div>
+
+        <div id="sidebar">
+            <div>
+                <h3>冯诺依曼邻域</h3>
+                <img src="https://upload.wikimedia.org/wikipedia/commons/5/5e/JohnvonNeumann-LosAlamos.gif" alt="约翰·冯·诺依曼">
+                <p>由约翰·冯·诺依曼引入，此4-邻域仅包括正交邻居（上、下、左、右）。用于细胞自动机中的定向模拟。</p>
+            </div>
+            <div>
+                <h3>摩尔邻域</h3>
+                <img src="https://alchetron.com/cdn/edward-f-moore-8f7225a0-d71b-4141-ad8b-aea56d5569d-resize-750.jpeg" alt="爱德华·F·摩尔">
+                <p>由爱德华·F·摩尔提出，此8-邻域包括正交和对角邻居。常用于康威生命游戏中复杂模式。</p>
+            </div>
+            <div>
+                <h3>对角邻域</h3>
+                <p>摩尔邻域的子集，仅包括4个对角邻居。用于图像处理中的纹理分析。</p>
+            </div>
+            <div>
+                <h3>六边形邻域</h3>
+                <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/Stanislaw_Ulam.tif/lossy-page1-827px-Stanislaw_Ulam.tif.jpg" alt="斯坦尼斯瓦夫·乌拉姆">
+                <p>与斯坦尼斯瓦夫·乌拉姆的细胞自动机工作相关，此6-邻域在六边形网格中模仿自然结构如蜂巢，提供各向同性传播。</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const audio = document.getElementById('bgMusic');
+        const musicStatus = document.getElementById('music-status');
+        const playMusicButton = document.getElementById('playMusic');
+        const levelInfo = document.getElementById('levelInfo');
+
+        function toggleMusic() {
+            if (audio.paused) {
+                audio.play().then(() => {
+                    musicStatus.textContent = '音乐播放中';
+                    playMusicButton.textContent = '暂停音乐';
+                }).catch(error => {
+                    musicStatus.textContent = '播放失败：' + error.message;
+                    alert('无法播放音乐，请检查浏览器设置或网络连接。');
+                });
+            } else {
+                audio.pause();
+                musicStatus.textContent = '音乐已暂停';
+                playMusicButton.textContent = '播放音乐（轻快舒缓）';
+            }
+        }
+
+        function toggleDual() {
+            const dualPanel = document.getElementById('dualPanel');
+            dualPanel.style.display = dualPanel.style.display === 'none' ? 'block' : 'none';
+        }
+
+        let canvas = document.getElementById('grid');
+        let ctx = canvas.getContext('2d');
+        let dualCanvas = document.getElementById('dualGrid');
+        let dualCtx = dualCanvas.getContext('2d');
+        let gridType = 'von';
+        let gridSize = 10;
+        let maxLevels = 3;
+        let mode = 'static';
+        let cellSize = 30; // for square
+        let hexSize = 20; // for hex
+        let grid = [];
+
+        function generateGrid() {
+            gridType = document.getElementById('type').value;
+            gridSize = parseInt(document.getElementById('size').value);
+            maxLevels = parseInt(document.getElementById('levels').value);
+            mode = document.getElementById('mode').value;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            grid = [];
+
+            if (gridType === 'hex') {
+                cellSize = 30; // 重置方格大小
+                hexSize = Math.min(canvas.width, canvas.height) / (gridSize * 2.5); // 动态计算hex大小
+                drawHexGrid();
+            } else {
+                hexSize = 20; // 重置hex大小
+                cellSize = Math.min(canvas.width, canvas.height) / gridSize; // 动态计算方格大小
+                drawSquareGrid();
+            }
+
+            if (mode === 'dynamic') {
+                canvas.addEventListener('mousemove', handleDynamic);
+                canvas.removeEventListener('click', handleStatic);
+            } else {
+                canvas.addEventListener('click', handleStatic);
+                canvas.removeEventListener('mousemove', handleDynamic);
+            }
+        }
+
+        function drawSquareGrid() {
+            for (let y = 0; y < gridSize; y++) {
+                grid[y] = [];
+                for (let x = 0; x < gridSize; x++) {
+                    // 3. 更新数据结构
+                    grid[y][x] = { levels: [], edges: [], row: y, col: x, dualX: 0, dualY: 0 };
+                    ctx.strokeRect(x * cellSize, y * cellSize, cellSize, cellSize);
+                }
+            }
+        }
+
+        function drawHexGrid() {
+            let hexHeight = hexSize * Math.sqrt(3);
+            let hexWidth = hexSize * 2;
+            grid = [];
+            for (let q = -gridSize; q <= gridSize; q++) {
+                for (let r = Math.max(-gridSize, -q - gridSize); r <= Math.min(gridSize, -q + gridSize); r++) {
+                    let x = hexWidth * (q + r / 2) + canvas.width / 2;
+                    let y = hexHeight * r * 0.75 + canvas.height / 2; // 修正y坐标计算
+                    
+                    // 确保在画布边界内
+                    if (x > -hexSize && x < canvas.width + hexSize && y > -hexSize && y < canvas.height + hexSize) {
+                        drawHex(x, y, hexSize, '#fff', '#000');
+                        // 3. 更新数据结构
+                        grid.push({ q, r, x, y, levels: [], edges: [], dualX: 0, dualY: 0 });
+                    }
+                }
+            }
+        }
+
+        function drawHex(x, y, size, fill, stroke) {
+            ctx.fillStyle = fill;
+            ctx.strokeStyle = stroke;
+            ctx.beginPath();
+            for (let i = 0; i < 6; i++) {
+                ctx.lineTo(x + size * Math.cos(i * 2 * Math.PI / 6), y + size * Math.sin(i * 2 * Math.PI / 6));
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        function resetGrid() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            if (gridType === 'hex') {
+                drawHexGrid();
+            } else {
+                drawSquareGrid();
+            }
+            if (Array.isArray(grid[0])) { // square
+                for (let y = 0; y < gridSize; y++) {
+                    for (let x = 0; x < gridSize; x++) {
+                        // 3. 重置数据结构
+                        grid[y][x].levels = [];
+                        grid[y][x].edges = [];
+                    }
+                }
+            } else { // hex
+                grid.forEach(cell => {
+                    // 3. 重置数据结构
+                    cell.levels = [];
+                    cell.edges = [];
+                });
+            }
+            levelInfo.innerHTML = '';
+            dualCtx.clearRect(0, 0, dualCanvas.width, dualCanvas.height);
+        }
+
+        function handleStatic(event) {
+            resetGrid(); // 5. 静态模式也重置
+            let rect = canvas.getBoundingClientRect();
+            let mouseX = event.clientX - rect.left;
+            let mouseY = event.clientY - rect.top;
+
+            let centerCell = findCell(mouseX, mouseY);
+            if (centerCell) {
+                findNeighborsRecursive(centerCell, 0, null);
+                drawGridHighlights(false); // 3. 分离绘制
+                if (document.getElementById('dualPanel').style.display === 'block') {
+                    drawDualGraph(centerCell); // 5. 静态模式也绘制对偶图
+                }
+            }
+        }
+
+        function handleDynamic(event) {
+            resetGrid();
+            let rect = canvas.getBoundingClientRect();
+            let mouseX = event.clientX - rect.left;
+            let mouseY = event.clientY - rect.top;
+
+            let centerCell = findCell(mouseX, mouseY);
+            if (centerCell) {
+                findNeighborsRecursive(centerCell, 0, null);
+                drawGridHighlights(true); // 3. 分离绘制
+                updateLevelInfo();
+                if (document.getElementById('dualPanel').style.display === 'block') {
+                    drawDualGraph(centerCell);
+                }
+            }
+        }
+        
+        function findCell(mouseX, mouseY) {
+             if (gridType === 'hex') {
+                for (let cell of grid) {
+                    let dx = mouseX - cell.x;
+                    let dy = mouseY - cell.y;
+                    if (Math.sqrt(dx * dx + dy * dy) < hexSize * 0.85) { // 缩小判定半径
+                        return cell;
+                    }
+                }
+            } else {
+                let col = Math.floor(mouseX / cellSize);
+                let row = Math.floor(mouseY / cellSize);
+                if (row >= 0 && row < gridSize && col >= 0 && col < gridSize) {
+                    return grid[row][col];
+                }
+            }
+            return null;
+        }
+
+        // 3. 核心逻辑：递归查找所有层级
+        function findNeighborsRecursive(cell, level, parentCell) {
+            if (level > maxLevels) return;
+            if (cell.levels.includes(level)) return; // 关键：防止同层级重复访问
+
+            cell.levels.push(level);
+            
+            // 5. 为对偶图存储边
+            if (parentCell) {
+                parentCell.edges.push({ neighbor: cell, level: level });
+            }
+
+            let dirs;
+            if (gridType === 'hex') {
+                dirs = [[1,0], [1,-1], [0,-1], [-1,0], [-1,1], [0,1]];
+                for (let [dq, dr] of dirs) {
+                    let neighCell = grid.find(c => c.q === cell.q + dq && c.r === cell.r + dr);
+                    if (neighCell) {
+                        findNeighborsRecursive(neighCell, level + 1, cell);
+                    }
+                }
+            } else {
+                 if (gridType === 'von') {
+                    dirs = [[-1,0], [1,0], [0,-1], [0,1]];
+                } else if (gridType === 'moore') {
+                    dirs = [[-1,-1], [-1,0], [-1,1], [0,-1], [0,1], [1,-1], [1,0], [1,1]];
+                } else if (gridType === 'diagonal') {
+                    dirs = [[-1,-1], [-1,1], [1,-1], [1,1]];
+                }
+                
+                for (let [dr, dc] of dirs) {
+                    let nr = cell.row + dr;
+                    let nc = cell.col + dc;
+                    if (nr >= 0 && nr < gridSize && nc >= 0 && nc < gridSize) {
+                        let neighCell = grid[nr][nc];
+                        findNeighborsRecursive(neighCell, level + 1, cell);
+                    }
+                }
+            }
+        }
+        
+        // 3. 新增：分离的绘制函数
+        function drawGridHighlights(showNumber) {
+            let cellsToDraw = [];
+             if (Array.isArray(grid[0])) { // square
+                for (let y = 0; y < gridSize; y++) {
+                    for (let x = 0; x < gridSize; x++) {
+                        if (grid[y][x].levels.length > 0) {
+                            cellsToDraw.push(grid[y][x]);
+                        }
+                    }
+                }
+            } else { // hex
+                grid.forEach(cell => {
+                    if (cell.levels.length > 0) {
+                        cellsToDraw.push(cell);
+                    }
+                });
+            }
+            
+            // 先绘制所有色块
+            cellsToDraw.forEach(cell => {
+                let minLevel = Math.min(...cell.levels);
+                let color = `hsl(0, 100%, ${100 - minLevel * 20}%)`;
+                
+                if (gridType === 'hex') {
+                    drawHex(cell.x, cell.y, hexSize, color, '#000');
+                } else {
+                    ctx.fillStyle = color;
+                    ctx.fillRect(cell.col * cellSize, cell.row * cellSize, cellSize, cellSize);
+                    ctx.strokeRect(cell.col * cellSize, cell.row * cellSize, cellSize, cellSize);
+                }
+            });
+            
+            // 再绘制所有数字（如果需要）
+            if (showNumber) {
+                cellsToDraw.forEach(cell => {
+                    cell.levels.sort((a, b) => b - a); // 3. 高层级靠前
+                    let levelStr = cell.levels.join(',');
+                    let maxLevel = cell.levels[0]; // 3. 字体由最高层级决定
+                    
+                    ctx.fillStyle = '#000';
+                    ctx.font = `${10 + maxLevel * 2}px Arial`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    
+                    if (gridType === 'hex') {
+                        ctx.fillText(levelStr, cell.x, cell.y);
+                    } else {
+                        ctx.fillText(levelStr, cell.col * cellSize + cellSize / 2, cell.row * cellSize + cellSize / 2);
+                    }
+                });
+            }
+        }
+
+
+        function updateLevelInfo() {
+            let counts = new Array(maxLevels + 1).fill(0);
+            if (Array.isArray(grid[0])) { // square
+                for (let y = 0; y < gridSize; y++) {
+                    for (let x = 0; x < gridSize; x++) {
+                        if (grid[y][x].levels.length > 0) {
+                             // 3. 按最短路径（最小层级）统计
+                            let minLevel = Math.min(...grid[y][x].levels);
+                            counts[minLevel]++;
+                        }
+                    }
+                }
+            } else { // hex
+                grid.forEach(cell => {
+                    if (cell.levels.length > 0) {
+                        // 3. 按最短路径（最小层级）统计
+                        let minLevel = Math.min(...cell.levels);
+                        counts[minLevel]++;
+                    }
+                });
+            }
+            
+            levelInfo.innerHTML = '层级统计 (按最短路径): ';
+            for (let l = 0; l <= maxLevels; l++) { // 从0开始
+                if (counts[l] > 0) {
+                    let span = document.createElement('span');
+                    span.style.fontSize = `${12 + l * 2}px`;
+                    span.style.fontWeight = 'bold';
+                    span.style.color = `hsl(0, 100%, ${80 - l * 20}%)`;
+                    span.textContent = ` ${l}级: ${counts[l]} |`;
+                    levelInfo.appendChild(span);
+                }
+            }
+        }
+        
+        // 5. 移除 positionChildren
+
+        function drawArrow(c, fromx, fromy, tox, toy, headlen = 8) {
+             // 5. 缩小箭头
+            var dx = tox - fromx;
+            var dy = toy - fromy;
+            var angle = Math.atan2(dy, dx);
+            
+            // 5. 避免在同一点绘制
+            if (dx === 0 && dy === 0) return;
+
+            // 5. 节点有半径，箭头应止于半径处
+            let nodeRadius = 8;
+            tox = tox - nodeRadius * Math.cos(angle);
+            toy = toy - nodeRadius * Math.sin(angle);
+            fromx = fromx + nodeRadius * Math.cos(angle);
+            fromy = fromy + nodeRadius * Math.sin(angle);
+
+            // 重新计算
+            dx = tox - fromx;
+            dy = toy - fromy;
+            angle = Math.atan2(dy, dx);
+            
+            c.beginPath();
+            c.moveTo(fromx, fromy);
+            c.lineTo(tox, toy);
+            c.lineTo(tox - headlen * Math.cos(angle - Math.PI / 6), toy - headlen * Math.sin(angle - Math.PI / 6));
+            c.moveTo(tox, toy);
+            c.lineTo(tox - headlen * Math.cos(angle + Math.PI / 6), toy - headlen * Math.sin(angle + Math.PI / 6));
+            c.stroke();
+        }
+
+        // 5. 重写对偶图绘制
+        function drawDualGraph(centerCell) {
+            dualCtx.clearRect(0, 0, dualCanvas.width, dualCanvas.height);
+            let visitedCells = new Set();
+            let nodeRadius = 8;
+            
+            // 1. 分配所有访问过的节点的位置
+            let allVisitedNodes = [];
+            function collectNodes(cell) {
+                if (visitedCells.has(cell) || cell.levels.length === 0) return;
+                visitedCells.add(cell);
+                allVisitedNodes.push(cell);
+                
+                if (gridType === 'hex') {
+                    // 5. 使用主画布的x,y坐标进行缩放
+                    cell.dualX = (cell.x - canvas.width / 2) * (dualCanvas.width / canvas.width) * 1.5 + dualCanvas.width / 2;
+                    cell.dualY = (cell.y - canvas.height / 2) * (dualCanvas.height / canvas.height) * 1.5 + dualCanvas.height / 2;
+                } else {
+                    // 5. 使用行列号进行缩放
+                    cell.dualX = cell.col * (dualCanvas.width / gridSize) + (dualCanvas.width / gridSize / 2);
+                    cell.dualY = cell.row * (dualCanvas.height / gridSize) + (dualCanvas.height / gridSize / 2);
+                }
+                
+                for (let edge of cell.edges) {
+                    collectNodes(edge.neighbor);
+                }
+            }
+            collectNodes(centerCell);
+            
+            // 2. 绘制所有边
+            visitedCells.clear();
+            function drawEdges(cell) {
+                if (visitedCells.has(cell) || cell.levels.length === 0) return;
+                visitedCells.add(cell);
+
+                for (let edge of cell.edges) {
+                    let neighbor = edge.neighbor;
+                    // 5. 按层级设置粗细
+                    let lw = Math.max(1, (maxLevels - edge.level + 2)); 
+                    dualCtx.lineWidth = lw;
+                    dualCtx.strokeStyle = `rgba(0,0,0, ${1 - edge.level / (maxLevels + 1)})`; // 5. 层级越高越透明
+                    
+                    drawArrow(dualCtx, cell.dualX, cell.dualY, neighbor.dualX, neighbor.dualY);
+                    drawEdges(neighbor);
+                }
+            }
+            drawEdges(centerCell);
+            
+            // 3. 绘制所有节点（覆盖在边之上）
+            allVisitedNodes.forEach(cell => {
+                let minLevel = Math.min(...cell.levels);
+                dualCtx.beginPath();
+                dualCtx.arc(cell.dualX, cell.dualY, nodeRadius, 0, 2 * Math.PI);
+                dualCtx.fillStyle = `hsl(0, 100%, ${100 - minLevel * 20}%)`; // 5. 节点颜色与主图同步
+                dualCtx.fill();
+                dualCtx.lineWidth = 1;
+                dualCtx.strokeStyle = '#000';
+                dualCtx.stroke();
+                
+                dualCtx.fillStyle = '#000';
+                dualCtx.font = '10px Arial';
+                dualCtx.textAlign = 'center';
+                dualCtx.textBaseline = 'middle';
+                dualCtx.fillText(minLevel, cell.dualX, cell.dualY); // 5. 节点上只显示最短路径
+            });
+        }
+
+        // Initial generate
+        generateGrid();
+    </script>
+</body>
+</html>

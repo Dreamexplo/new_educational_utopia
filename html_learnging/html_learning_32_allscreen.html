@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>HTML 游戏全屏控制教学 + 炫酷火箭游戏</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+        font-family: "Microsoft YaHei", Arial, sans-serif;
+        background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+        color: #fff;
+        overflow: hidden;
+        height: 100vh;
+        transition: background 1s;
+    }
+    /* 全屏时背景更炫酷 */
+    body:-webkit-full-screen { background: linear-gradient(135deg, #667eea, #764ba2, #f093fb); }
+    body:fullscreen { background: linear-gradient(135deg, #667eea, #764ba2, #f093fb); }
+
+    #container {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        background: radial-gradient(circle at center, #0008, #000);
+    }
+
+    canvas { display: block; background: #000; }
+
+    /* 全屏按钮 */
+    #fullscreenBtn {
+        position: fixed;
+        top: 20px; right: 20px;
+        z-index: 9999;
+        padding: 16px 32px;
+        font-size: 20px;
+        font-weight: bold;
+        background: rgba(102, 126, 234, 0.9);
+        color: white;
+        border: none;
+        border-radius: 50px;
+        cursor: pointer;
+        box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+        transition: all 0.4s;
+        backdrop-filter: blur(10px);
+    }
+    #fullscreenBtn:hover {
+        transform: scale(1.1);
+        background: #5a67d8;
+    }
+
+    /* 全屏状态指示器 */
+    #status {
+        position: fixed;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 60px;
+        font-weight: bold;
+        text-shadow: 0 0 30px #fff;
+        opacity: 0;
+        transition: opacity 1s;
+        pointer-events: none;
+        z-index: 9998;
+    }
+    #status.show { opacity: 1; }
+
+    /* 游戏说明 */
+    #info {
+        position: fixed;
+        bottom: 20px; left: 20px;
+        background: rgba(0,0,0,0.6);
+        padding: 15px 25px;
+        border-radius: 15px;
+        backdrop-filter: blur(10px);
+        font-size: 16px;
+        z-index: 9997;
+    }
+</style>
+</head>
+<body>
+
+<div id="container">
+    <canvas id="gameCanvas"></canvas>
+    
+    <button id="fullscreenBtn">进入全屏</button>
+    
+    <div id="status">全屏模式已开启！</div>
+    
+    <div id="info">
+        <strong>操作说明：</strong><br>
+        ← → 控制火箭方向<br>
+        按 F 或 点击按钮 进入/退出全屏<br>
+        Esc 键也可退出全屏
+    </div>
+</div>
+
+<script>
+// ==================== 全屏控制核心代码（重点教学部分）====================
+const btn = document.getElementById('fullscreenBtn');
+const status = document.getElementById('status');
+const container = document.getElementById('container');
+
+function toggleFullscreen() {
+    if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        // 进入全屏（支持多种浏览器前缀）
+        if (container.requestFullscreen) {
+            container.requestFullscreen();
+        } else if (container.webkitRequestFullscreen) {
+            container.webkitRequestFullscreen();
+        } else if (container.msRequestFullscreen) {
+            container.msRequestFullscreen();
+        }
+        btn.textContent = '退出全屏';
+        showStatus('全屏模式已开启！');
+    } else {
+        // 退出全屏
+        if (document.exitFullscreen) {
+            document.exitFullscreen();
+        } else if (document.webkitExitFullscreen) {
+            document.webkitExitFullscreen();
+        } else if (document.msExitFullscreen) {
+            document.msExitFullscreen();
+        }
+        btn.textContent = '进入全屏';
+        showStatus('已退出全屏');
+    }
+}
+
+function showStatus(text) {
+    status.textContent = text;
+    status.classList.add('show');
+    setTimeout(() => status.classList.remove('show'), 2000);
+}
+
+// 监听全屏状态变化（优雅更新按钮文字）
+document.addEventListener('fullscreenchange', updateBtn);
+document.addEventListener('webkitfullscreenchange', updateBtn);
+function updateBtn() {
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+        btn.textContent = '退出全屏';
+    } else {
+        btn.textContent = '进入全屏';
+    }
+}
+
+// 点击按钮切换
+btn.addEventListener('click', toggleFullscreen);
+
+// 按 F 键快速切换全屏
+document.addEventListener('keydown', e => {
+    if (e.key === 'f' || e.key === 'F') {
+        e.preventDefault();
+        toggleFullscreen();
+    }
+});
+
+// ==================== 下面是一个完整的 Canvas 小游戏（证明全屏后游戏依然丝滑）====================
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+// 火箭对象
+const rocket = {
+    x: canvas.width / 2,
+    y: canvas.height - 100,
+    width: 60,
+    height: 80,
+    speed: 8,
+    vx: 0
+};
+
+// 星星背景
+let stars = [];
+for(let i = 0; i < 200; i++) {
+    stars.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        size: Math.random() * 3 + 1,
+        speed: Math.random() * 2 + 1
+    });
+}
+
+function drawRocket() {
+    ctx.save();
+    ctx.translate(rocket.x, rocket.y);
+    
+    // 火焰
+    ctx.fillStyle = '#ff9500';
+    ctx.beginPath();
+    ctx.moveTo(-15, 30);
+    ctx.lineTo(15, 30);
+    ctx.lineTo(0, 60 + Math.random()*20);
+    ctx.fill();
+    
+    // 火箭身体
+    ctx.fillStyle = '#e74c3c';
+    ctx.fillRect(-rocket.width/2, -rocket.height/2, rocket.width, rocket.height);
+    
+    // 窗户
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(0, -10, 15, 0, Math.PI*2);
+    ctx.fill();
+    
+    ctx.restore();
+}
+
+function drawStars() {
+    ctx.fillStyle = '#fff';
+    stars.forEach(s => {
+        ctx.globalAlpha = Math.random() > 0.5 ? 1 : 0.5;
+        ctx.fillRect(s.x, s.y, s.size, s.size);
+        s.y += s.speed;
+        if (s.y > canvas.height) s.y = -10;
+    });
+    ctx.globalAlpha = 1;
+}
+
+// 键盘控制
+const keys = {};
+window.addEventListener('keydown', e => keys[e.key] = true);
+window.addEventListener('keyup', e => keys[e.key] = false);
+
+function update() {
+    if (keys['ArrowLeft']) rocket.x -= rocket.speed;
+    if (keys['ArrowRight']) rocket.x += rocket.speed;
+    
+    rocket.x = Math.max(rocket.width/2, Math.min(canvas.width - rocket.width/2, rocket.x));
+}
+
+function gameLoop() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    drawStars();
+    update();
+    drawRocket();
+    
+    // 全屏时显示更炫酷的粒子效果
+    if (document.fullscreenElement) {
+        for(let i = 0; i < 5; i++) {
+            const x = rocket.x + (Math.random()-0.5)*40;
+            const y = rocket.y + 40;
+            ctx.fillStyle = `hsl(${Math.random()*60}, 100%, 60%)`;
+            ctx.fillRect(x, y, 4, 10 + Math.random()*20);
+        }
+    }
+    
+    requestAnimationFrame(gameLoop);
+}
+gameLoop();
+
+</script>
+
+<div style="position:fixed; bottom:10px; right:10px; color:#fff; font-size:14px; opacity:0.7;">
+    HTML 全屏 API 教学演示 · 2025 最新版 · 支持所有浏览器
+</div>
+
+</body>
+</html>

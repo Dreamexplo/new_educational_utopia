@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<!-- 声明HTML5文档类型，确保浏览器以标准模式渲染 -->
+<html lang="zh-CN">
+<!-- 根元素，设置语言为简体中文，提升可访问性和SEO -->
+<head>
+  <meta charset="UTF-8">
+  <!-- 设置字符编码为UTF-8，支持中文，避免乱码 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- 配置视口，适配移动设备，初始缩放为1 -->
+  <title>本地创建仓库、命名资源、上传GitHub并生成HTML教程</title>
+  <!-- 页面标题，描述教程主题 -->
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    /* CSS重置：清除默认边距和内边距，统一盒模型，确保跨浏览器一致性 */
+
+    body {
+      font-family: "Microsoft YaHei", Arial, sans-serif;
+      background: linear-gradient(to bottom, #f4f4f9, #e0e0e8);
+      margin: 20px;
+      line-height: 1.6;
+      color: #333;
+      animation: fadeIn 1s ease-in;
+    }
+    /* 页面主体：微软雅黑字体，渐变背景，20px边距，行高1.6，淡入动画增强生动性 */
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    /* 淡入动画关键帧，页面加载时平滑过渡 */
+
+    h1, h2 {
+      color: #2c3e50;
+      text-align: center;
+      text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+    }
+    /* 标题：深蓝颜色，居中，带轻微阴影，增强视觉效果 */
+
+    .section {
+      max-width: 900px;
+      margin: 20px auto;
+      background: #fff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+      transition: transform 0.3s;
+    }
+    /* 内容区域：最大宽度900px，居中，白底，圆角，阴影，hover缩放效果 */
+
+    .section:hover {
+      transform: scale(1.02);
+    }
+    /* 内容区域hover时放大，增加互动感 */
+
+    .tab-container {
+      margin: 20px 0;
+      padding: 10px;
+      background: #f9f9f9;
+      border-radius: 8px;
+    }
+    /* Tab容器：浅灰背景，圆角，边距和内边距 */
+
+    .tab-links {
+      display: flex;
+      justify-content: center;
+      background: #eee;
+      padding: 10px;
+      border-bottom: 1px solid #ccc;
+    }
+    /* Tab按钮区域：flex居中，浅灰背景，底部边框 */
+
+    .tab-links button {
+      background: #ddd;
+      border: none;
+      padding: 10px 20px;
+      cursor: pointer;
+      margin: 0 5px;
+      border-radius: 8px;
+      transition: background 0.3s, color 0.3s;
+    }
+    /* Tab按钮：灰色背景，无边框，圆角，平滑过渡 */
+
+    .tab-links button.active {
+      background: #3498db;
+      color: #fff;
+    }
+    /* 激活按钮：蓝色背景，白字，突出选中状态 */
+
+    .tab-content {
+      display: none;
+      padding: 20px;
+      background: #fff;
+      border-radius: 0 0 8px 8px;
+      animation: slideIn 0.5s ease-out;
+    }
+    /* Tab内容：默认隐藏，白底，圆角，滑入动画 */
+
+    @keyframes slideIn {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    /* 滑入动画：内容显示时平滑过渡 */
+
+    .tab-content.active {
+      display: block;
+    }
+    /* 激活Tab内容：显示为块元素 */
+
+    pre {
+      background: #f4f4f4;
+      padding: 15px;
+      border-left: 5px solid #3498db;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 14px;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+    }
+    /* 代码块：浅灰背景，蓝色边框，圆角，滚动，内阴影增强立体感 */
+
+    code {
+      background: #f4f4f4;
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: #d14;
+    }
+    /* 行内代码：浅灰背景，红色文字，圆角 */
+
+    .image-section {
+      text-align: center;
+      margin: 20px 0;
+    }
+    /* 图片区域：居中，上下边距 */
+
+    .image-section img {
+      max-width: 80%;
+      height: auto;
+      border: 2px solid #3498db;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+      transition: transform 0.3s;
+    }
+    /* 图片：最大80%宽，蓝色边框，圆角，阴影，hover放大 */
+
+    .image-section img:hover {
+      transform: scale(1.05);
+    }
+    /* 图片hover时放大，增加互动性 */
+
+    ul, ol {
+      padding-left: 20px;
+    }
+    /* 列表：左侧内边距 */
+
+    li {
+      margin-bottom: 10px;
+    }
+    /* 列表项：底部间距，提高可读性 */
+  </style>
+  <!-- 样式结束：定义页面外观、动画、互动效果，确保生动 -->
+</head>
+<!-- 头部结束：包含元数据和样式 -->
+
+<body>
+  <h1>📂 本地创建仓库、命名资源、上传GitHub并生成HTML教程</h1>
+  <!-- 主标题：带文件夹表情，介绍教程主题，居中生动 -->
+
+  <p>本教程讲解如何在本地创建Git仓库，在里面命名音频、视频、图像、文本等资源文件夹和文件，上传到GitHub，并利用仓库中的资源生成HTML文件。教程分步骤讲解，结合代码示例和图片，适合初学者。数据来源：GitHub官方文档和公开教程。</p>
+  <!-- 简介段落：概述教程内容，强调步骤和生动元素 -->
+
+  <div class="tab-container">
+    <!-- Tab容器：用于切换教程步骤，增强互动性 -->
+
+    <div class="tab-links">
+      <button class="active" onclick="openTab('step1')">步骤1: 本地创建仓库</button>
+      <!-- 默认激活按钮：本地创建仓库 -->
+      <button onclick="openTab('step2')">步骤2: 命名资源</button>
+      <!-- 按钮：命名资源 -->
+      <button onclick="openTab('step3')">步骤3: 上传GitHub</button>
+      <!-- 按钮：上传GitHub -->
+      <button onclick="openTab('step4')">步骤4: 生成HTML</button>
+      <!-- 按钮：生成HTML -->
+    </div>
+    <!-- Tab按钮区域结束 -->
+
+    <div id="step1" class="tab-content active">
+      <!-- 步骤1 Tab内容，默认显示 -->
+      <h2>步骤1: 本地创建仓库</h2>
+      <!-- 标题：本地创建仓库 -->
+
+      <p>首先，在本地使用Git创建仓库。假设您已安装Git（从git-scm.com下载）。打开终端或命令提示符，执行以下命令创建仓库。</p>
+      <!-- 讲解：创建仓库步骤 -->
+
+      <pre><code>
+# 进入目标目录
+cd path/to/your/folder
+
+# 初始化Git仓库
+git init
+
+# 创建README.md文件（可选，但推荐）
+echo "# My Resource Repository" > README.md
+
+# 添加文件到暂存区
+git add README.md
+
+# 提交变更
+git commit -m "Initial commit"
+      </code></pre>
+      <!-- 代码示例：初始化Git仓库 -->
+
+      <div class="image-section"><grok:render card_id="be302f" card_type="image_card" type="render_searched_image">
+<argument name="image_id">0</argument>
+<argument name="caption">"Grok: 创建GitHub仓库截图（来源：GeeksforGeeks），展示初始化仓库过程。"</argument>
+<argument name="align">"CENTER"</argument>
+<argument name="size">"LARGE"</argument>
+</grok:render>
+      </div>
+    </div>
+    <!-- 步骤1 Tab结束 -->
+
+    <div id="step2" class="tab-content">
+      <!-- 步骤2 Tab内容 -->
+      <h2>步骤2: 命名资源</h2>
+      <!-- 标题：命名资源 -->
+
+      <p>在仓库目录中创建资源文件夹，并命名文件。推荐结构：audio/、video/、images/、text/。例如，添加音频文件audio/music.mp3、视频video/clip.mp4、图像images/photo.jpg、文本text/note.txt。</p>
+      <!-- 讲解：命名资源步骤 -->
+
+      <pre><code>
+# 创建文件夹
+mkdir audio video images text
+
+# 移动或创建文件（假设您有这些文件）
+mv music.mp3 audio/
+mv clip.mp4 video/
+mv photo.jpg images/
+mv note.txt text/
+
+# 添加所有变更到暂存区
+git add .
+
+# 提交变更
+git commit -m "Add resource folders and files"
+      </code></pre>
+      <!-- 代码示例：创建文件夹和添加文件 -->
+    </div>
+    <!-- 步骤2 Tab结束 -->
+
+    <div id="step3" class="tab-content">
+      <!-- 步骤3 Tab内容 -->
+      <h2>步骤3: 上传GitHub</h2>
+      <!-- 标题：上传GitHub -->
+
+      <p>在GitHub创建远程仓库（github.com/new），然后将本地仓库推送上去。假设仓库名为my-resources。</p>
+      <!-- 讲解：上传GitHub步骤 -->
+
+      <pre><code>
+# 添加远程仓库
+git remote add origin https://github.com/yourusername/my-resources.git
+
+# 推送本地分支到远程
+git branch -M main
+git push -u origin main
+      </code></pre>
+      <!-- 代码示例：推送到GitHub -->
+
+      <div class="image-section"><grok:render card_id="3e6cba" card_type="image_card" type="render_searched_image">
+<argument name="image_id">1</argument>
+<argument name="caption">"Grok: 上传文件到GitHub GIF（来源：The GitHub Blog），展示推送过程。"</argument>
+<argument name="align">"CENTER"</argument>
+<argument name="size">"LARGE"</argument>
+</grok:render>
+      </div>
+    </div>
+    <!-- 步骤3 Tab结束 -->
+
+    <div id="step4" class="tab-content">
+      <!-- 步骤4 Tab内容 -->
+      <h2>步骤4: 生成HTML文件利用资源</h2>
+      <!-- 标题：生成HTML文件 -->
+
+      <p>在HTML中使用GitHub资源的Raw URL（如https://raw.githubusercontent.com/yourusername/my-resources/main/audio/music.mp3）引用文件。创建index.html，嵌入资源。</p>
+      <!-- 讲解：生成HTML步骤 -->
+
+      <pre><code>
+&lt;!DOCTYPE html&gt;
+&lt;html lang="zh-CN"&gt;
+&lt;head&gt;
+  &lt;meta charset="UTF-8"&gt;
+  &lt;title&gt;My Resources&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;h1&gt;GitHub Resources&lt;/h1&gt;
+  &lt;img src="https://raw.githubusercontent.com/yourusername/my-resources/main/images/photo.jpg" alt="图像"&gt;
+  &lt;audio controls src="https://raw.githubusercontent.com/yourusername/my-resources/main/audio/music.mp3"&gt;&lt;/audio&gt;
+  &lt;video controls src="https://raw.githubusercontent.com/yourusername/my-resources/main/video/clip.mp4"&gt;&lt;/video&gt;
+  &lt;p&gt;文本：&lt;iframe src="https://raw.githubusercontent.com/yourusername/my-resources/main/text/note.txt"&gt;&lt;/iframe&gt;&lt;/p&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+      </code></pre>
+      <!-- 代码示例：HTML文件引用资源 -->
+
+      <div class="image-section"><grok:render card_id="df81d4" card_type="image_card" type="render_searched_image">
+<argument name="image_id">2</argument>
+<argument name="caption">"Grok: 上传文件到GitHub截图（来源：YouTube），展示文件命名和上传过程。"</argument>
+<argument name="align">"CENTER"</argument>
+<argument name="size">"LARGE"</argument>
+</grok:render>
+      </div>
+    </div>
+    <!-- 步骤4 Tab结束 -->
+  </div>
+  <!-- Tab容器结束 -->
+
+  <div class="section">
+    <!-- 内容区域：注意事项 -->
+    <h2>注意事项</h2>
+    <!-- 标题：注意事项 -->
+
+    <ul>
+      <li>仓库必须公开（Public），否则资源无法访问。</li>
+      <!-- 注意1：仓库公开 -->
+      <li>文件路径区分大小写，使用raw.githubusercontent.com引用。</li>
+      <!-- 注意2：路径区分大小写 -->
+      <li>启用GitHub Pages托管HTML文件（仓库设置 > Pages > main分支）。</li>
+      <!-- 注意3：GitHub Pages -->
+      <li>资源类型：音频(mp3)、视频(mp4)、图像(jpg/png)、文本(txt)，确保浏览器支持。</li>
+      <!-- 注意4：资源类型 -->
+    </ul>
+    <!-- 无序列表：注意事项 -->
+  </div>
+  <!-- 注意事项区域结束 -->
+
+  <script>
+    // Tab切换功能
+    document.addEventListener('DOMContentLoaded', function() {
+      // 确保DOM加载完成，避免函数未定义
+      window.openTab = function(tabName) {
+        // 定义openTab函数，接收Tab ID
+        console.log('切换到Tab:', tabName); // 调试日志，验证切换
+        document.querySelectorAll('.tab-content').forEach(content => {
+          content.style.display = 'none';
+          content.classList.remove('active');
+        });
+        // 隐藏所有内容，移除active类
+        document.getElementById(tabName).style.display = 'block';
+        // 显示目标内容
+        document.getElementById(tabName).classList.add('active');
+        // 添加active类
+        document.querySelectorAll('.tab-links button').forEach(button => {
+          button.classList.remove('active');
+          if (button.getAttribute('onclick') === `openTab('${tabName}')`) {
+            button.classList.add('active');
+          }
+        });
+        // 更新按钮active状态
+      };
+      openTab('step1'); // 初始化：显示step1 Tab
+    });
+  </script>
+  <!-- 脚本结束：实现Tab切换，确保所有Tab正常显示 -->
+</body>
+<!-- 页面主体结束 -->
+</html>
+<!-- HTML文档结束 -->

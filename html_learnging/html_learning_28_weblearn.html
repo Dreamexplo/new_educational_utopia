@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web 开发者资源指南</title>
+    <style>
+        /* 1. 基础页面样式 */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            line-height: 1.7;
+            background-color: #f7f9fc;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+        }
+
+        /* 2. 内容容器 */
+        .container {
+            max-width: 900px;
+            margin: 20px auto;
+            padding: 30px 40px;
+            background-color: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.07);
+        }
+
+        /* 3. 标题样式 */
+        h1 {
+            color: #2c3e50;
+            border-bottom: 3px solid #4a90e2;
+            padding-bottom: 10px;
+            font-size: 2.3em;
+            margin-top: 0;
+        }
+        h2 {
+            color: #347ab8;
+            margin-top: 45px;
+            border-bottom: 1px solid #dfe6ec;
+            padding-bottom: 8px;
+            font-size: 1.9em;
+        }
+        h3 {
+            color: #333;
+            margin-top: 25px;
+            font-size: 1.5em;
+        }
+
+        /* 4. 文本和链接样式 */
+        p {
+            font-size: 16px;
+            color: #495057;
+            margin-bottom: 15px;
+        }
+        a {
+            color: #007bff;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        a:hover {
+            text-decoration: underline;
+            color: #0056b3;
+        }
+
+        /* 5. 列表样式 */
+        ul {
+            padding-left: 25px;
+            list-style-type: disc; /* 使用实心圆点 */
+        }
+        li {
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+        li strong {
+            color: #212529;
+            font-size: 1.05em;
+        }
+        
+        /* 6. 特殊高亮框 */
+        .highlight-box {
+            background-color: #fffbe6;
+            border-left: 5px solid #f0ad4e;
+            padding: 20px;
+            margin: 25px 0;
+            border-radius: 0 8px 8px 0;
+        }
+        .highlight-box strong {
+            color: #c08c3e;
+            display: block;
+            margin-bottom: 5px;
+            font-size: 1.1em;
+        }
+
+        /* 7. 页脚 */
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            font-size: 0.9em;
+            color: #aaa;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>🚀 Web 开发者宝典：社区、技术与文档</h1>
+        <p>
+            学习 HTML 和现代 Web 开发，你不仅需要知道“怎么写”，更需要知道“去哪里提问”、“在哪里学习”以及“如何查阅官方标准”。这个指南将带你了解最重要的三类 Web 资源：开源社区、技术网站和权威文档。
+        </p>
+
+        <h2>1. 🧑‍💻 开源社区 (Open Source Communities)</h2>
+        <p>
+            开源社区是开发者们协作、提问、分享代码和制定标准的地方。Web（尤其是 HTML, CSS, JavaScript）的根基就是开放与协作。
+        </p>
+        <ul>
+            <li>
+                <strong><a href="https://github.com" target="_blank">GitHub</a></strong><br>
+                全球最大的代码托管和协作平台。几乎所有你听过的开源项目（如 React, Vue, VS Code）都在这里。你可以在这里找到海量的 HTML/CSS/JS 示例代码、项目和教程。
+            </li>
+            <li>
+                <strong><a href="https://stackoverflow.com" target="_blank">Stack Overflow</a></strong><br>
+                全球最大的开发者问答社区。当你遇到任何编程问题（例如“如何让一个 div 垂直居中？”），99% 的可能性这里已经有了最佳答案。
+            </li>
+            <li>
+                <strong><a href="https://www.w3.org" target="_blank">W3C</a> 与 <a href="https://whatwg.org" target="_blank">WHATWG</a></strong><br>
+                这两个组织是 <strong>HTML 和 CSS 标准的制定者</strong>。它们是“社区”的顶层，决定了浏览器需要实现哪些功能（比如 <code>&lt;video&gt;</code> 标签是如何诞生的）。W3C（万维网联盟）更侧重于制定广泛的 Web 标准，而 WHATWG 则专注于维护 HTML 和 DOM 的“鲜活标准”(Living Standard)。
+            </li>
+            <li>
+                <strong><a href="https://www.reddit.com/r/webdev/" target="_blank">Reddit (r/webdev)</a></strong><br>
+                一个非常活跃的国际 Web 开发讨论区，你可以在这里看到关于行业趋势、棘手问题、职业发展和技术新闻的最新讨论。
+            </li>
+        </ul>
+
+        <h2>2. 💡 技术网站与博客 (Technical Websites)</h2>
+        <p>
+            这类网站专注于提供高质量的教程、行业新闻和深度文章，是系统学习和保持知识更新的好去处。
+        </p>
+        <ul>
+            <li>
+                <strong><a href="https://css-tricks.com" target="_blank">CSS-Tricks</a></strong><br>
+                虽然名字叫“CSS 技巧”，但它早已发展成为一个涵盖 HTML、JavaScript、React 等所有前端技术的综合性网站。它的文章（尤其是关于 CSS 布局的）质量极高，非常实用。
+            </li>
+            <li>
+                <strong><a href="https://www.smashingmagazine.com" target="_blank">Smashing Magazine</a></strong><br>
+                一个老牌、高质量的前端和 UX（用户体验）设计杂志。它的文章通常篇幅很长、深度十足，适合希望深入理解某个主题的开发者。
+            </li>
+            <li>
+                <strong><a href="https://juejin.cn" target="_blank">掘金 (Juejin)</a></strong><br>
+                国内非常活跃的技术社区。你可以在这里找到大量中文教程、面试经验和技术分享，内容覆盖前端、后端、移动端等各个领域。
+            </li>
+            <li>
+                <strong><a href="https://dev.to" target="_blank">DEV Community</a></strong><br>
+                一个全球性的开发者博客平台，氛围友好，内容实用。很多开发者会在这里分享他们的学习笔记、项目经验和实用技巧。
+            </li>
+        </ul>
+
+        <h2>3. 📚 权威技术文档 (Technical Documentation)</h2>
+        <p>
+            文档网站是你的“官方使用手册”。当你忘记一个属性或想知道一个 HTML 标签的准确用法时，你应该首先查阅它们。
+        </p>
+
+        <div class="highlight-box">
+            <strong>最重要的资源：MDN Web Docs</strong>
+            <p style="margin: 5px 0 0;">
+                如果你在学习 Web 开发（HTML, CSS, JS）时只能选择一个文档网站，那一定是 <strong>MDN</strong>。
+            </p>
+        </div>
+
+        <ul>
+            <li>
+                <strong><a href="https://developer.mozilla.org" target="_blank">MDN Web Docs (Mozilla)</a></strong><br>
+                <strong>Web 开发的“圣经”</strong>。由 Mozilla（火狐浏览器背后的组织）和社区共同维护。它提供了关于 HTML, CSS, JavaScript 和所有 Web API 最权威、最详细、最准确的文档，并且附带了优秀的示例代码和浏览器兼容性表格。
+            </li>
+            <li>
+                <strong><a href="https://www.w3schools.com" target="_blank">W3Schools</a></strong><br>
+                非常适合 <strong>初学者入门</strong> 的网站。它提供了大量简洁明了的教程和““边试边学” (Try it Yourself)”的在线编辑器。虽然它在细节上不如 MDN 权威，但它的易学性是无与伦比的。
+            </li>
+            <li>
+                <strong><a href="https://devdocs.io" target="_blank">DevDocs</a></strong><br>
+                一个聚合型文档网站。它把 MDN, CSS-Tricks, React, Vue 等几十种不同技术的文档全部集中在一个可搜索的界面中，非常适合作为日常快速查阅的工具。
+            </li>
+            <li>
+                <strong><a href="https://caniuse.com" target="_blank">Can I use...</a></strong><br>
+                这个网站专门用于查询某个 HTML 标签或 CSS 属性在 **不同浏览器上的兼容性**。例如，你想知道 <code>display: grid;</code> 是否支持 IE 11，来这里一查便知。
+            </li>
+        </ul>
+
+        <div class="footer">
+            <p>这是一个用于演示的本地 HTML 文件。学会利用这些资源，你的 Web 开发之旅将事半功倍。</p>
+        </div>
+    </div>
+
+</body>
+</html>

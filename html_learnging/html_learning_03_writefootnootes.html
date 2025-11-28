@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<!-- 声明HTML5文档类型，确保浏览器标准渲染 -->
+
+<html lang="zh-CN">
+<!-- 根元素，设置语言为简体中文，提高可访问性 -->
+
+<head>
+  <meta charset="UTF-8">
+  <!-- 设置UTF-8编码，支持中文字符 -->
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- 适配移动设备，初始缩放1.0 -->
+
+  <title>文件注释与头比较：HTML与其他类型</title>
+  <!-- 页面标题，描述教程内容 -->
+
+  <style>
+    body {
+      font-family: "Microsoft YaHei", Arial, sans-serif;
+      background: #f4f4f9;
+      margin: 20px;
+      line-height: 1.6;
+    }
+    /* 页面主体样式：微软雅黑字体，浅灰背景，边距和行高 */
+
+    h1, h2, h3 {
+      color: #333;
+    }
+    /* 标题颜色：深灰 */
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 20px 0;
+    }
+    /* 表格样式：全宽，边框合并，上下边距 */
+
+    th, td {
+      border: 1px solid #ccc;
+      padding: 10px;
+      text-align: left;
+    }
+    /* 表格单元格：边框，内边距，左对齐 */
+
+    th {
+      background: #eee;
+    }
+    /* 表头：浅灰背景 */
+
+    pre {
+      background: #f4f4f4;
+      padding: 10px;
+      border-left: 5px solid #ccc;
+      border-radius: 4px;
+      overflow-x: auto;
+    }
+    /* 代码块：浅灰背景，左侧边框，圆角，水平滚动 */
+
+    code {
+      background: #f4f4f4;
+      padding: 2px 4px;
+      border-radius: 4px;
+      color: #d14;
+    }
+    /* 行内代码：浅灰背景，红色文字，圆角 */
+
+    .section {
+      margin-top: 30px;
+    }
+    /* 部分间距：顶部30px */
+  </style>
+  <!-- 样式结束：定义页面布局和视觉效果 -->
+</head>
+<!-- 头部结束：包含元数据和样式 -->
+
+<body>
+  <h1>📊 文件注释与头比较：HTML与其他主要类型</h1>
+  <!-- 主标题：带图表表情，介绍比较主题 -->
+
+  <p>本HTML文件可视化比较HTML文件注释与其他主要类型文件（如Python、Java、C++、JavaScript）的注释和文件头差异。通过表格形式展示差异，并分析HTML文件头与注释的相似性，以及采用这种注释形式的理由。代码逐行注释，风格清晰教育性强。</p>
+  <!-- 简介：概述文件内容、比较对象和分析点 -->
+
+  <h2>1. 注释与文件头的可视化比较</h2>
+  <!-- 部分标题：引入比较表格 -->
+
+  <p>以下表格比较HTML与其他文件类型的注释语法、文件头示例及其差异。注释用于解释代码，不影响执行；文件头定义文档结构或元信息。</p>
+  <!-- 说明：描述表格内容和注释/文件头的通用作用 -->
+
+  <table>
+    <tr>
+      <th>文件类型</th>
+      <!-- 表头：文件类型列 -->
+      <th>注释语法</th>
+      <!-- 表头：注释语法列 -->
+      <th>文件头示例</th>
+      <!-- 表头：文件头示例列 -->
+      <th>差异说明</th>
+      <!-- 表头：差异说明列 -->
+    </tr>
+    <tr>
+      <td>HTML</td>
+      <!-- 类型：HTML -->
+      <td><code>&lt;!-- 注释内容 --&gt;</code>（多行/单行）</td>
+      <!-- 注释：HTML注释标签 -->
+      <td><pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang="zh-CN"&gt;
+&lt;head&gt;
+  &lt;meta charset="UTF-8"&gt;
+&lt;/head&gt;</code></pre></td>
+      <!-- 文件头：HTML DOCTYPE和头部示例 -->
+      <td>注释隐藏在标签中，不渲染；文件头定义文档类型和结构。差异：注释不影响浏览器渲染，文件头必须存在以确保标准模式。</td>
+      <!-- 差异：解释HTML特定点 -->
+    </tr>
+    <tr>
+      <td>Python</td>
+      <!-- 类型：Python -->
+      <td><code># 单行注释</code><br><code>""" 多行注释 """</code></td>
+      <!-- 注释：Python # 和三引号 -->
+      <td><pre><code>#!/usr/bin/env python3
+# coding: utf-8</code></pre></td>
+      <!-- 文件头：Shebang和编码声明 -->
+      <td>注释以#开头或三引号；文件头（Shebang）指定解释器。差异：注释可执行时影响（如docstring），文件头影响运行环境；HTML注释纯隐藏。</td>
+      <!-- 差异：与HTML比较 -->
+    </tr>
+    <tr>
+      <td>Java</td>
+      <!-- 类型：Java -->
+      <td><code>// 单行注释</code><br><code>/* 多行注释 */</code><br><code>/** Javadoc */</code></td>
+      <!-- 注释：Java //、/* */ 和Javadoc -->
+      <td><pre><code>package com.example;
+import java.util.*;</code></pre></td>
+      <!-- 文件头：包声明和导入 -->
+      <td>注释支持文档生成（Javadoc）；文件头定义包和导入。差异：注释可生成API文档，文件头影响编译；HTML注释无编译影响，仅浏览器忽略。</td>
+      <!-- 差异：与HTML比较 -->
+    </tr>
+    <tr>
+      <td>C++</td>
+      <!-- 类型：C++ -->
+      <td><code>// 单行注释</code><br><code>/* 多行注释 */</code></td>
+      <!-- 注释：C++ // 和 /* */ -->
+      <td><pre><code>#include &lt;iostream&gt;
+using namespace std;</code></pre></td>
+      <!-- 文件头：包含和命名空间 -->
+      <td>注释类似Java；文件头使用预处理器指令。差异：文件头可条件编译，注释无；HTML文件头是标记，非指令。</td>
+      <!-- 差异：与HTML比较 -->
+    </tr>
+    <tr>
+      <td>JavaScript</td>
+      <!-- 类型：JavaScript -->
+      <td><code>// 单行注释</code><br><code>/* 多行注释 */</code></td>
+      <!-- 注释：JS // 和 /* */ -->
+      <td><pre><code>#!/usr/bin/env node
+// 或无固定头</code></pre></td>
+      <!-- 文件头：Shebang或无 -->
+      <td>注释类似C++；文件头可选（Node.js Shebang）。差异：JS注释可在浏览器/服务器端，文件头影响执行环境；HTML注释嵌入标记中。</td>
+      <!-- 差异：与HTML比较 -->
+    </tr>
+  </table>
+  <!-- 表格结束：可视化比较注释和文件头 -->
+
+  <div class="section">
+    <h2>2. HTML文件头与其注释的相似性分析</h2>
+    <!-- 部分标题：引入相似性分析 -->
+
+    <p>HTML文件头（如<code>&lt;!DOCTYPE html&gt;</code>、<code>&lt;html&gt;</code>、<code>&lt;head&gt;</code>）定义文档结构和元数据，而注释（如<code>&lt;!-- --&gt;</code>）提供解释。相似性：</p>
+    <!-- 说明：概述文件头和注释的作用 -->
+
+    <ul>
+      <li><strong>非渲染性</strong>：两者均不直接显示在页面上。文件头指导浏览器渲染模式，注释被忽略。</li>
+      <!-- 相似点1：都不渲染 -->
+      <li><strong>结构化</strong>：文件头使用标签形式（如<code>&lt;meta&gt;</code>），注释也用标签包围。两者都是XML-like语法。</li>
+      <!-- 相似点2：标签式结构 -->
+      <li><strong>元信息角色</strong>：文件头包含charset等元数据，注释可解释这些元数据。</li>
+      <!-- 相似点3：提供元信息 -->
+      <li><strong>兼容性</strong>：两者确保跨浏览器一致性（文件头避免quirks模式，注释不影响解析）。</li>
+      <!-- 相似点4：提升兼容性 -->
+    </ul>
+    <!-- 列表：详细分析相似性 -->
+  </div>
+  <!-- 分析部分结束 -->
+
+  <div class="section">
+    <h2>3. 采用HTML注释形式的理由</h2>
+    <!-- 部分标题：引入理由解释 -->
+
+    <p>HTML采用<code>&lt;!-- 注释 --&gt;</code>形式的理由：</p>
+    <!-- 说明：概述理由 -->
+
+    <ol>
+      <li><strong>历史兼容</strong>：源于SGML标准，确保旧浏览器忽略注释内容。</li>
+      <!-- 理由1：历史和兼容 -->
+      <li><strong>安全性</strong>：注释不执行，防止恶意代码注入。</li>
+      <!-- 理由2：安全 -->
+      <li><strong>可读性</strong>：标签式易区分代码与解释，便于维护。</li>
+      <!-- 理由3：可读性 -->
+      <li><strong>标准化</strong>：W3C规范统一，确保跨平台一致。</li>
+      <!-- 理由4：标准化 -->
+      <li><strong>与标记集成</strong>：类似其他标签，便于解析器处理。</li>
+      <!-- 理由5：集成性 -->
+    </ol>
+    <!-- 有序列表：列出理由 -->
+  </div>
+  <!-- 理由部分结束 -->
+
+</body>
+<!-- 主体结束：包含所有内容 -->
+
+</html>
+<!-- 文档结束 -->

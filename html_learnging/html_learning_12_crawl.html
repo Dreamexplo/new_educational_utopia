@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<!-- 声明HTML5文档类型 -->
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <!-- 支持中文 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- 移动适配 -->
+  <title>滚轮交互：AI艺术之旅</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    /* CSS重置 */
+
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(to bottom, #111, #333);
+      color: #fff;
+      min-height: 200vh;
+      overflow-x: hidden;
+      padding: 20px;
+    }
+    /* 页面主体：渐变暗黑背景，长页面支持滚动 */
+
+    #bg-image {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.2;
+      z-index: -1;
+    }
+    /* 背景图：全屏，半透明 */
+
+    #audio-controls {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      z-index: 1000;
+    }
+    /* 音频控件：右上角固定 */
+
+    button {
+      padding: 8px 16px;
+      background: #007acc;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: transform 0.3s;
+    }
+    /* 按钮：蓝色，圆角，浮动动画 */
+
+    button:hover {
+      transform: translateY(-3px);
+    }
+    /* 按钮hover：上移浮动 */
+
+    #content {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+      background: rgba(0, 0, 0, 0.8);
+      border-radius: 10px;
+      box-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+    }
+    /* 内容容器：居中，半透明，圆角，阴影 */
+
+    h1, h2 {
+      text-align: center;
+      text-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+    }
+    /* 标题：青色阴影，居中 */
+
+    #art-image {
+      display: block;
+      margin: 20px auto;
+      max-width: 100%;
+      border-radius: 10px;
+      transition: transform 0.3s;
+    }
+    /* 图片：居中，圆角，缩放过渡 */
+
+    #progress-bar {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      width: 300px;
+      height: 10px;
+      background: #333;
+      border-radius: 5px;
+      overflow: hidden;
+    }
+    /* 进度条容器：固定底部，灰色背景 */
+
+    #progress {
+      height: 100%;
+      background: #28a745;
+      width: 0;
+      transition: width 0.3s;
+    }
+    /* 进度条：绿色，动态宽度 */
+
+    .section {
+      margin: 40px 0;
+      padding: 20px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 8px;
+      animation: float 0.5s ease-in-out;
+    }
+    /* 内容区域：浅灰背景，圆角，浮动动画 */
+
+    @keyframes float {
+      0% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+      100% { transform: translateY(0); }
+    }
+    /* 浮动动画：上下移动 */
+
+    p {
+      line-height: 1.6;
+    }
+    /* 段落：行高优化阅读 */
+  </style>
+</head>
+<body>
+  <!-- 背景音乐 -->
+  <audio id="bg-music" loop>
+    <source src="https://raw.githubusercontent.com/Dreamexplo/html_test/main/audio/Cryptic-Coolosity.mp3" type="audio/mp3">
+    <!-- 背景音乐：循环播放 -->
+  </audio>
+
+  <!-- 背景图 -->
+  <img id="bg-image" src="https://raw.githubusercontent.com/Dreamexplo/html_test/main/image/game_cover.png" alt="AI艺术背景" crossorigin="anonymous" onerror="this.style.display='none';">
+  <!-- 背景图：GitHub Raw URL，错误处理 -->
+
+  <!-- 音频控件 -->
+  <div id="audio-controls">
+    <button onclick="toggleMusic()">🔊 音乐</button>
+  </div>
+
+  <!-- 内容区域 -->
+  <div id="content">
+    <h1>🎨 滚轮交互：AI艺术之旅</h1>
+    <p>使用鼠标滚轮探索AI生成内容的艺术性！滚动页面调整图片缩放，控制音乐音量，并查看滚动进度。</p>
+
+    <div class="section">
+      <h2>AI绘画的艺术性</h2>
+      <p>AI生成绘画（如DALL-E创作）展现惊艳细节，但是否拥有人类的情感？试试滚轮缩放下方图片！</p>
+      <img id="art-image" src="https://raw.githubusercontent.com/Dreamexplo/html_test/main/image/game_cover.png" alt="AI生成艺术" crossorigin="anonymous" onerror="this.style.display='none';">
+    </div>
+
+    <div class="section">
+      <h2>AI音乐的创造力</h2>
+      <p>AI能谱写旋律，如背景音乐《Cryptic-Coolosity》。滚动调整音量，感受AI音乐的魅力！</p>
+    </div>
+
+    <div class="section">
+      <h2>AI文学的未来</h2>
+      <p>AI生成小说或诗歌模仿经典风格，但原创性如何？继续滚动，观察进度条变化！</p>
+    </div>
+  </div>
+
+  <!-- 进度条 -->
+  <div id="progress-bar">
+    <div id="progress"></div>
+  </div>
+
+  <script>
+    const bgMusic = document.getElementById('bg-music');
+    const artImage = document.getElementById('art-image');
+    const progress = document.getElementById('progress');
+    let scale = 1; // 图片缩放比例
+    let volume = 0.5; // 初始音量
+    let lastScroll = 0; // 防抖时间戳
+
+    // 播放音乐
+    bgMusic.play().catch(e => console.log('音乐播放失败：', e));
+    /* 自动播放，捕获错误 */
+
+    // 切换音乐
+    function toggleMusic() {
+      if (bgMusic.paused) {
+        bgMusic.play();
+      } else {
+        bgMusic.pause();
+      }
+    }
+    /* 音乐开关 */
+
+    // 滚轮事件
+    window.addEventListener('wheel', (e) => {
+      e.preventDefault(); // 阻止默认滚动
+      const now = Date.now();
+      if (now - lastScroll < 100) return; // 防抖：100ms间隔
+      lastScroll = now;
+
+      // 平滑滚动
+      window.scrollBy({ top: e.deltaY * 2, behavior: 'smooth' });
+      /* 滚动页面：deltaY控制距离，放大2倍 */
+
+      // 缩放图片
+      scale += e.deltaY > 0 ? -0.1 : 0.1;
+      scale = Math.max(0.5, Math.min(scale, 2)); // 限制缩放范围
+      artImage.style.transform = `scale(${scale})`;
+      /* 缩放图片：0.5-2倍 */
+
+      // 调整音量
+      volume += e.deltaY > 0 ? -0.05 : 0.05;
+      volume = Math.max(0, Math.min(volume, 1)); // 限制音量0-1
+      bgMusic.volume = volume;
+      /* 音量控制：随滚轮调整 */
+
+      // 更新进度条
+      const scrollPercentage = (window.scrollY / (document.body.scrollHeight - window.innerHeight)) * 100;
+      progress.style.width = `${scrollPercentage}%`;
+      /* 进度条：根据滚动位置更新宽度 */
+    }, { passive: false });
+    /* 滚轮监听：禁用passive以允许preventDefault */
+  </script>
+</body>
+</html>

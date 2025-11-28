@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用 HTML 做出超美交互 PPT（2025 终极版）</title>
+
+    <!-- 只用一个超轻量库：Reveal.js（只需这三行） -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4.6.0/dist/reveal.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4.6.0/dist/theme/black.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/reveal.js@4.6.0/dist/reveal.min.js"></script>
+
+    <!-- 可选美化：代码高亮 + 公式 -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4.6.0/plugin/highlight/monokai.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/reveal.js@4.6.0/plugin/highlight/highlight.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/reveal.js@4.6.0/plugin/math/math.min.js"></script>
+
+    <style>
+        .reveal {
+            font-family: "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+        }
+        .reveal h1, .reveal h2, .reveal h3 {
+            color: #ffdd00;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+        }
+        .reveal section {
+            text-align: left;
+        }
+        .reveal .progress {
+            height: 6px;
+            background: rgba(255,255,255,0.3);
+        }
+        .reveal .slide-number {
+            background: rgba(0,0,0,0.6);
+            border-radius: 6px;
+            padding: 4px 10px;
+        }
+        .center { text-align: center !important; }
+        .big { font-size: 2.5em; margin: 0.5em 0; }
+        .fragment {
+            opacity: 0;
+            visibility: hidden;
+        }
+        .fragment.visible {
+            opacity: 1;
+            visibility: inherit;
+        }
+    </style>
+</head>
+<body>
+
+<div class="reveal">
+    <div class="slides">
+
+        <!-- 第1页：封面 -->
+        <section data-background="#1e3a8a">
+            <h1 class="big">用纯 HTML<br>做出专业级交互 PPT</h1>
+            <p style="font-size:1.5em;color:#a0d8ff;margin-top:1em;">一行代码搞定汇报、教学、作品集</p>
+            <p style="margin-top:2em;color:#ffdd00;">按 ← → 翻页　·　按 F 全屏　·　手机也能完美滑动</p>
+        </section>
+
+        <!-- 第2页：目录（自动生成） -->
+        <section>
+            <h2>目录</h2>
+            <ol style="font-size:1.2em;line-height:2;">
+                <li>为什么用 HTML 做 PPT？</li>
+                <li>核心代码（仅 3 行）</li>
+                <li>碎片动画（逐行出现）</li>
+                <li>支持公式、代码、流程图</li>
+                <li>一键导出 PDF</li>
+            </ol>
+        </section>
+
+        <!-- 第3页：优势对比 -->
+        <section>
+            <h2>HTML PPT vs 传统 PPT</h2>
+            <table style="font-size:1.1em;">
+                <thead style="background:#333;color:white;">
+                    <tr><th>功能</th><th>PowerPoint</th><th>HTML + Reveal.js</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>碎片动画</td><td>支持</td><td><span style="color:#27ae60;">支持 + 更强大</span></td></tr>
+                    <tr><td>数学公式</td><td>一般</td><td><span style="color:#27ae60;">完美（KaTeX）</span></td></tr>
+                    <tr><td>代码高亮</td><td>一般</td><td><span style="color:#27ae60;">原生支持</span></td></tr>
+                    <tr><td>响应式（手机）</td><td>不支持</td><td><span style="color:#27ae60;">完美</span></td></tr>
+                    <tr><td>一键发布网页</td><td>不支持</td><td><span style="color:#27ae60;">天生支持</span></td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <!-- 第4页：核心代码（复制即用） -->
+        <section>
+            <h2>核心代码（只需这三行）</h2>
+            <pre><code class="hljs html" data-trim>
+&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4.6.0/dist/reveal.min.css"&gt;
+&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@4.6.0/dist/theme/black.min.css"&gt;
+&lt;script src="https://cdn.jsdelivr.net/npm/reveal.js@4.6.0/dist/reveal.min.js"&gt;&lt;/script&gt;
+            </code></pre>
+            <p style="margin-top:30px;color:#ffdd00;font-size:1.5em;">
+                然后把所有内容写在 &lt;section&gt; ... &lt;/section&gt; 里就行了！
+            </p>
+        </section>
+
+        <!-- 第5页：碎片动画演示 -->
+        <section>
+            <h2>碎片动画（逐个出现）</h2>
+            <p class="fragment">第一句话出现</p>
+            <p class="fragment">第二句话出现</p>
+            <p class="fragment">第三句话出现</p>
+            <p class="fragment fade-up">向上淡入</p>
+            <p class="fragment grow" style="color:#e74c3c;">放大出现</p>
+            <p class="fragment strike" style="text-decoration:line-through;">被划掉</p>
+        </section>
+
+        <!-- 第6页：支持数学公式 -->
+        <section data-background="#0d1b2a">
+            <h2 style="color:#00d4ff;">完美支持数学公式</h2>
+            <div style="font-size:1.5em;color:white;">
+                $$ E = mc^2 $$
+                <br><br>
+                \[ \int_{-\infty}^{\infty} e^{-x^2} \, dx = \sqrt{\pi} \]
+                <br><br>
+                $$ \nabla \cdot \mathbf{E} = \frac{\rho}{\varepsilon_0} $$
+            </div>
+        </section>
+
+        <!-- 第7页：支持代码高亮 -->
+        <section>
+            <h2>代码高亮（自动）</h2>
+            <pre><code class="hljs python">
+def hello():
+    print("Hello, Reveal.js!")
+    for i in range(5):
+        print(f"第 {i+1} 次循环")
+            </code></pre>
+        </section>
+
+        <!-- 第8页：支持 Mermaid 流程图 -->
+        <section>
+            <h2>支持流程图（Mermaid）</h2>
+            <pre class="mermaid" style="background:white;padding:20px;border-radius:10px;">
+graph TD
+    A[开始] --> B{需要决策?}
+    B -->|是| C[执行A]
+    B -->|否| D[执行B]
+    C --> E[结束]
+    D --> E
+            </pre>
+        </section>
+
+        <!-- 最后一页：结束页 -->
+        <section data-background="#8b1a1a">
+            <h1 class="big">谢谢观看！</h1>
+            <p style="font-size:2em;color:#ffdd00;margin:1em 0;">从此告别 PowerPoint</p>
+            <p style="font-size:1.5em;">模板下载地址：<br>
+            <a href="https://gitee.com/yourname/html-ppt-template" style="color:#a0d8ff;">https://gitee.com/yourname/html-ppt-template</a></p>
+            <p style="margin-top:2em;">按 ESC 看全景缩略图　·　按 F 全屏</p>
+        </section>
+
+    </div>
+</div>
+
+<!-- 初始化 Reveal.js（最关键的一段） -->
+<script>
+    Reveal.initialize({
+        hash: true,
+        controls: true,
+        progress: true,
+        center: true,
+        slideNumber: 'c/t',
+        transition: 'slide', // none/fade/slide/convex/concave/zoom
+        backgroundTransition: 'fade',
+        
+        // 启用插件
+        plugins: [ RevealHighlight, RevealMath.KaTeX ]
+    });
+</script>
+
+<!-- 自动渲染 Mermaid 流程图 -->
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true, theme:'default'});</script>
+
+</body>
+</html>

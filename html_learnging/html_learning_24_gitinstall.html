@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GitHub 开源项目常见安装方式完整指南（2025 最新版）</title>
+    <style>
+        body {
+            font-family: "Microsoft YaHei", Arial, sans-serif;
+            line-height: 1.8;
+            margin: 0;
+            padding: 20px;
+            background-color: #f7f9fc;
+            color: #333;
+        }
+        h1, h2, h3 {
+            color: #24292e;
+        }
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+            border: 1px solid #444;
+        }
+        code {
+            background: #f1f1f1;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 95%;
+        }
+        .container {
+            max-width: 1000px;
+            margin: auto;
+            background: #fff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        .tip {
+            background: #e7f3ff;
+            border-left: 5px solid #2196F3;
+            padding: 12px;
+            margin: 20px 0;
+            border-radius: 0 4px 4px 0;
+        }
+        .warning {
+            background: #fff3cd;
+            border-left: 5px solid #ff9800;
+            padding: 12px;
+            margin: 20px 0;
+        }
+        .danger {
+            background: #f8d7da;
+            border-left: 5px solid #f44336;
+            padding: 12px;
+            margin: 20px 0;
+        }
+        ul.checklist {
+            background: #f0f8f0;
+            padding: 15px;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+
+<h1>GitHub 开源项目常见安装方式完整指南（2025 最新版）</h1>
+<p>本文整理了目前 GitHub 上最常见的 10 种开源项目安装方式，包含详细命令、适用场景和最容易踩的坑，帮助你一次看懂、一次装对。</p>
+
+<hr>
+
+<h2>1. 直接下载 Release 中的预编译文件（最推荐新手）</h2>
+<p>适用于：已经提供 .exe、.dmg、.AppImage、.deb、.rpm、.zip 等可执行文件的项目</p>
+<ul>
+    <li>进入项目 → <code>Releases</code> 页面</li>
+    <li>下载最新的 <code>Assets</code> 中的对应系统文件</li>
+    <li>Windows 双击安装 / Linux 用 <code>chmod +x xxx.AppImage && ./xxx.AppImage</code></li>
+</ul>
+<div class="tip">
+    <strong>优点：</strong>最快、最安全、不需要编译环境<br>
+    <strong>常见项目：</strong>VS Code、Obsidian、AppFlowy、Ollama、Docker Desktop 等
+</div>
+
+<h2>2. 使用包管理器一键安装（最省事）</h2>
+
+<h3>2.1 Homebrew（macOS / Linux）</h3>
+<pre><span># 安装 Homebrew（如果还没有）</span>
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+
+<span># 安装项目（项目提供了 brew tap）</span>
+brew install --cask wezterm          <span># 示例：WezTerm 终端</span>
+brew install ollama                  <span># 示例：Ollama</span>
+brew install neovim                  <span># 示例：Neovim</span>
+</pre>
+
+<h3>2.2 Winget（Windows）</h3>
+<pre>winget install -e --id Neovim.Neovim
+winget install -e --id Ollama.Ollama
+winget install -e --id Docker.DockerDesktop
+</pre>
+
+<h3>2.3 Scoop（Windows）</h3>
+<pre>scoop bucket add main
+scoop install neovim ollama
+</pre>
+
+<h3>2.4 Chocolatey（Windows）</h3>
+<pre>choco install neovim --confirm
+</pre>
+
+<div class="warning">
+    <strong>注意：</strong>包管理器版本可能比 GitHub Release 慢 1-7 天，追求最新功能请直接下载 Release
+</div>
+
+<h2>3. 使用 pip 安装（Python 项目）</h2>
+<pre><span># 推荐创建虚拟环境</span>
+python -m venv myenv
+source myenv/bin/activate    <span># Windows 用 myenv\Scripts\activate</span>
+
+pip install -U pip
+pip install git+https://github.com/OpenBB-finance/OpenBBTerminal.git   <span># 直接从 Git 安装最新版</span>
+<span># 或者项目有 PyPI 包名</span>
+pip install openbb
+</pre>
+<div class="danger">
+    很多项目 README 让你直接全局 <code>pip install</code>，强烈不推荐！一定要用虚拟环境！
+</div>
+
+<h2>4. 使用 npm / pnpm / yarn 安装（Node.js 项目）</h2>
+<pre><span># 全局安装（工具类）</span>
+npm install -g v2rayA             <span># 示例</span>
+pnpm add -g @slidev/cli
+
+<span># 项目本地安装（开发使用）</span>
+git clone https://github.com/xxx/xxx.git
+cd xxx
+pnpm install                      <span># 推荐 pnpm，速度快、磁盘占用小</span>
+pnpm dev
+</pre>
+
+<h2>5. 使用 Cargo 安装（Rust 项目）</h2>
+<pre><span># 安装 Rust（如果没有）</span>
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+
+<span># 直接安装发布在 crates.io 的工具</span>
+cargo install ripgrep             <span># rg</span>
+cargo install bat                 <span># bat</span>
+cargo install eza                 <span># 现代 ls</span>
+cargo install zoxide              <span># z</span>
+</pre>
+
+<h2>6. 使用 Go install（Go 项目）</h2>
+<pre><span># 确保 Go 1.21+ 已安装</span>
+go install github.com/jesseduffield/lazygit@latest
+go install github.com/charmbracelet/glow@latest
+go install github.com/muesli/duf@latest
+</pre>
+<div class="tip">
+    安装后二进制文件会出现在 <code>$GOPATH/bin</code> 或 <code>~/go/bin</code>，记得加入 PATH
+</div>
+
+<h2>7. 使用 Docker（最隔离、最干净）</h2>
+<pre>docker run -d --name redis -p 6379:6379 redis:latest
+docker run -it --rm ghcr.io/ollama/ollama         <span># Ollama</span>
+docker run -d -p 3000:3000 getumbrel/umbrel-dashboard
+</pre>
+<div class="tip">
+    很多项目现在都提供 <code>docker-compose.yml</code>，直接 <code>docker compose up -d</code> 即可
+</div>
+
+<h2>8. 从源码编译（最硬核）</h2>
+<p>常见语言对应命令：</p>
+<table border="1" cellpadding="10" cellspacing="0" style="width:100%;border-collapse:collapse;">
+    <tr><th>语言</th><th>典型命令</th></tr>
+    <tr><td>C/C++（CMake）</td><td><code>git clone ... && cd xxx && mkdir build && cd build && cmake .. && make -j$(nproc) && sudo make install</code></td></tr>
+    <tr><td>Rust</td><td><code>cargo build --release</code></td></tr>
+    <tr><td>Go</td><td><code>go build -o myapp</code></td></tr>
+    <tr><td>Node.js</td><td><code>npm run build</code></td></tr>
+</table>
+
+<div class="warning">
+    <strong>最大坑：</strong>缺少依赖库！一定要仔细阅读 <code>BUILD.md</code> 或 <code>CONTRIBUTING.md</code>
+</div>
+
+<h2>9. 使用 Conda / Mamba（数据科学、AI 项目）</h2>
+<pre>mamba create -n myenv python=3.11
+mamba activate myenv
+mamba install pytorch torchvision torchaudio pytorch-cuda=12.4 -c pytorch -c nvidia
+pip install -r requirements.txt
+</pre>
+
+<h2>10. 使用 Nix（终极可复现方案）</h2>
+<pre><span># 安装 Nix</span>
+sh &lt;(curl -L https://nixos.org/nix/install)
+
+<span># 单命令运行项目（无需安装）</span>
+nix run github:guipsamora/pandoc-lecture
+nix run github:ollama/ollama
+</pre>
+
+<hr>
+
+<h2>通用注意事项清单（装之前必看）</h2>
+<ul class="checklist">
+    <li>⭐ 先看 <code>README.md</code> 右上角是否有 <code>Releases</code>、<code>Packages</code>、<code>Docker</code> 标签</li>
+    <li>⭐ 优先级：Release 二进制 > 包管理器 > Docker > 源码编译</li>
+    <li>⭐ 不要直接 <code>sudo pip install</code> 或全局 npm install</li>
+    <li>⭐ Linux 用户一定要看项目是否支持你的发行版（Ubuntu/Debian/Arch/Fedora）</li>
+    <li>⭐ AI/大模型相关项目一定看 CUDA 版本是否匹配（常见 11.8、12.1、12.4）</li>
+    <li>⭐ Windows 用户建议用 WSL2 安装 Linux 项目，体验更好</li>
+    <li>⭐ 所有命令建议复制到终端前先阅读一遍，防止 <code>rm -rf /*</code> 类恶意代码（虽然极少）</li>
+</ul>
+
+<div class="tip">
+    <strong>最后建议：</strong>把这篇 HTML 保存到本地，每次看到新项目就打开对比，3 秒就能判断用哪种方式安装最快最安全。
+</div>
+
+<p style="text-align:center;color:#666;margin-top:50px;">
+    持续更新 · 欢迎 Star 我的项目：<a href="https://github.com/yourname/github-install-guide">github.com/yourname/github-install-guide</a>
+</p>
+
+</div>
+</body>
+</html>

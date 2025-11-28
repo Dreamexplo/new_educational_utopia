@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>交互式课件：各种“邻域”可视化与交互</title>
+  <script src="https://unpkg.com/d3@7/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root{--bg:#0f172a;--card:#0b1220;--accent:#06b6d4;--muted:#94a3b8}
+    body{font-family:Inter, system-ui, "Helvetica Neue", Arial; margin:0; background:#071028; color:#e6eef8}
+    header{padding:18px 24px; display:flex; align-items:center; gap:16px; background:linear-gradient(90deg, rgba(6,182,212,0.06), rgba(99,102,241,0.03));}
+    h1{font-size:20px;margin:0}
+    .container{display:flex; gap:18px; padding:18px}
+    nav{width:220px}
+    .card{background:rgba(255,255,255,0.02); border-radius:12px; padding:14px}
+    .tabs button{display:block; width:100%; margin-bottom:8px; padding:10px; background:transparent; border:1px solid rgba(255,255,255,0.03); color:inherit; border-radius:8px; text-align:left}
+    .tabs button.active{background:linear-gradient(90deg, rgba(6,182,212,0.12), rgba(99,102,241,0.06)); border-color:rgba(6,182,212,0.3)}
+    main{flex:1}
+    .panel{display:none}
+    .panel.active{display:block}
+    .controls{display:flex; gap:10px; align-items:center; margin-bottom:10px}
+    .controls label{font-size:13px;color:var(--muted)}
+    svg{width:100%; height:420px; background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent); border-radius:10px}
+    .explain{margin-top:12px; color:var(--muted); font-size:14px}
+    footer{padding:12px 24px; color:var(--muted); font-size:13px}
+    .row{display:flex; gap:12px}
+    .half{flex:1}
+    button.primary{background:var(--accent); color:#022; padding:8px 12px; border-radius:8px; border:none}
+    .small{font-size:13px}
+    .legend{display:flex; gap:8px; flex-wrap:wrap}
+    .legend>div{display:flex; gap:6px; align-items:center}
+    .dot{width:12px;height:12px;border-radius:50%}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>交互式课件：各种“邻域”解释（数学 · 城市）</h1>
+    <div style="margin-left:auto;color:var(--muted);font-size:13px">可交互 · 可视化 · 即开即用</div>
+  </header>
+  <div class="container">
+    <nav class="card">
+      <div class="tabs">
+        <button id="tab-math" class="active">数学中的邻域 (ε-邻域、开集)</button>
+        <button id="tab-urban">城市/社区中的邻域</button>
+        <button id="tab-examples">实例与练习</button>
+        <button id="tab-source">源码 & 使用方法</button>
+      </div>
+    </nav>
+
+    <main>
+      <!-- Math Panel -->
+      <section id="panel-math" class="panel active card">
+        <h2>数学：ε-邻域与开集的可视化</h2>
+        <div class="controls">
+          <div class="small">选择中心点：</div>
+          <select id="point-select">
+            <option value="0">点 A (0,0)</option>
+            <option value="1">点 B (1,1)</option>
+            <option value="2">点 C (-1,0.5)</option>
+            <option value="3">随机点</option>
+          </select>
+          <div style="margin-left:12px;"><label>ε：<span id="eps-val">0.8</span></label></div>
+          <input id="eps" type="range" min="0.1" max="2.5" step="0.05" value="0.8" style="flex:1" />
+          <button id="scatter-reset" class="primary">重置点云</button>
+        </div>
+        <svg id="math-svg"></svg>
+        <div class="explain">
+          <strong>说明：</strong> 左图显示平面上的点云。圆圈代表以选中点为中心、半径为 ε 的邻域（开球）。在拓扑或实分析中，一个点的邻域常用于定义极限、连续性与开集。
+        </div>
+      </section>
+
+      <!-- Urban Panel -->
+      <section id="panel-urban" class="panel card">
+        <h2>城市 / 社区：邻域定义、聚类与可视化</h2>
+        <div class="controls">
+          <div class="small">房屋数量</div>
+          <input id="n-houses" type="range" min="20" max="300" step="10" value="120" />
+          <div style="margin-left:12px;"><label>簇数 k：<span id="k-val">4</span></label></div>
+          <input id="k" type="range" min="1" max="10" step="1" value="4" />
+          <button id="run-kmeans" class="primary">运行聚类</button>
+        </div>
+        <div class="row">
+          <div class="half">
+            <svg id="urban-svg"></svg>
+            <div class="explain">点表示住宅/建筑。色块表示算法识别出的“邻域/社区”簇。</div>
+          </div>
+          <div class="half card" style="min-height:200px">
+            <h3 class="small">簇统计</h3>
+            <canvas id="cluster-chart"></canvas>
+            <div class="legend" id="cluster-legend"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Examples Panel -->
+      <section id="panel-examples" class="panel card">
+        <h2>练习与互动任务</h2>
+        <ol>
+          <li>在数学面板中，尝试逐步减小 ε，观察哪些点不再位于邻域内，并思考极限的直观意义。</li>
+          <li>在城市面板中，改变 k 值并比较簇的稳健性：哪些簇在 k 变化时仍然保持？这告诉我们什么？</li>
+          <li>思考邻域定义的跨学科差异：数学上严格的“邻域”与城市规划中基于距离/功能的“社区”有什么不同？</li>
+        </ol>
+        <div class="explain">可把本页面作为教学演示，或在课堂上让学生动手操作参数与观察结果。</div>
+      </section>
+
+      <!-- Source Panel -->
+      <section id="panel-source" class="panel card">
+        <h2>源码与使用</h2>
+        <p class="small">本文件是单文件静态 HTML + D3 + Chart.js 实现，可直接拖到浏览器打开。以下是说明：</p>
+        <ul>
+          <li>数学面板：使用 D3 绘制点云与以选中点为中心的圆（ε-邻域）。</li>
+          <li>城市面板：生成随机 "房屋" 点并用 JS 实现简单 k-means 聚类。</li>
+          <li>可扩展性：可替换点集为真实地理坐标（配合 Leaflet 或 Mapbox），或替换聚类为基于网络的社群检测。</li>
+        </ul>
+        <p class="small">提示：若要嵌入真实地图，请将 <code>#urban-svg</code> 替换为 Leaflet 地图容器并加载地图切片。</p>
+        <h3>下载</h3>
+        <p class="small">将此页面另存为 <code>neighborhoods.html</code> 即可离线使用。</p>
+      </section>
+
+    </main>
+  </div>
+  <footer>制作：AI 课件生成器 · 交互示例包含可编辑 JS 代码 — 可直接用于教学</footer>
+
+<script>
+// --- 辅助函数 ---
+function randn_bm() {
+  let u = 0, v = 0;
+  while(u === 0) u = Math.random();
+  while(v === 0) v = Math.random();
+  return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+}
+
+// --- MATH PANEL ---
+(function(){
+  const width = 800, height = 420, margin = 30;
+  const svg = d3.select('#math-svg').attr('viewBox', `0 0 ${width} ${height}`);
+  let points = [];
+  function genPoints(n=200){
+    points = d3.range(n).map(()=>({x: randn_bm()*1.6 + (Math.random()-0.5)*2, y: randn_bm()*1.6 + (Math.random()-0.5)*2}));
+  }
+  genPoints();
+
+  const xScale = d3.scaleLinear().domain([-4,4]).range([margin, width-margin]);
+  const yScale = d3.scaleLinear().domain([-4,4]).range([height-margin, margin]);
+
+  const g = svg.append('g');
+  g.append('rect').attr('x',0).attr('y',0).attr('width',width).attr('height',height).attr('fill','transparent');
+
+  const ptsG = g.append('g');
+  const circleG = g.append('g');
+
+  function draw(){
+    ptsG.selectAll('circle.pt').data(points).join('circle').attr('class','pt')
+      .attr('cx',d=>xScale(d.x)).attr('cy',d=>yScale(d.y)).attr('r',4).attr('fill','#9bd')
+      .attr('opacity',0.95).attr('stroke', 'rgba(0,0,0,0.2)');
+  }
+  draw();
+
+  const centerOptions = [ {x:0,y:0}, {x:1,y:1}, {x:-1,y:0.5}, {x: (Math.random()-0.5)*2, y:(Math.random()-0.5)*2} ];
+  let center = centerOptions[0];
+
+  function drawEps(eps){
+    circleG.selectAll('*').remove();
+    circleG.append('circle').attr('cx', xScale(center.x)).attr('cy', yScale(center.y)).attr('r', Math.abs(xScale(center.x+eps)-xScale(center.x)))
+      .attr('fill','rgba(6,182,212,0.12)').attr('stroke','rgba(6,182,212,0.6)').attr('stroke-width',2);
+    circleG.append('circle').attr('cx', xScale(center.x)).attr('cy', yScale(center.y)).attr('r',6).attr('fill','#06b6d4').attr('stroke','#022');
+
+    // highlight points inside
+    ptsG.selectAll('circle.pt').attr('fill',d=>{
+      const dx = d.x - center.x; const dy = d.y - center.y; return (Math.hypot(dx,dy) <= eps) ? '#ffd166' : '#9bd';
+    });
+  }
+
+  // UI
+  const epsInput = document.getElementById('eps');
+  const epsVal = document.getElementById('eps-val');
+  epsInput.addEventListener('input', ()=>{ epsVal.textContent = epsInput.value; drawEps(Number(epsInput.value)); });
+
+  const pointSelect = document.getElementById('point-select');
+  pointSelect.addEventListener('change', ()=>{
+    const v = Number(pointSelect.value);
+    if(v<3) center = centerOptions[v]; else center = {x:(Math.random()-0.5)*2.5, y:(Math.random()-0.5)*2.5};
+    drawEps(Number(epsInput.value));
+  });
+
+  document.getElementById('scatter-reset').addEventListener('click', ()=>{ genPoints(); draw(); drawEps(Number(epsInput.value)); });
+
+  // initial
+  drawEps(Number(epsInput.value));
+})();
+
+// --- URBAN PANEL ---
+(function(){
+  const svg = d3.select('#urban-svg').attr('viewBox','0 0 800 420');
+  const width = 800, height = 420, margin = 20;
+  let houses = [];
+  function genHouses(n){
+    houses = [];
+    // create several dense centers to mimic neighborhoods
+    const centers = [ [200,120],[600,80],[480,300],[220,300] ];
+    for(let i=0;i<n;i++){
+      const c = centers[i % centers.length];
+      const jitter = 40;
+      houses.push({x: c[0] + randn_bm()*jitter + (Math.random()-0.5)*20, y: c[1] + randn_bm()*jitter + (Math.random()-0.5)*20, id:i});
+    }
+  }
+  genHouses(120);
+
+  function draw(houses, clusters){
+    svg.selectAll('*').remove();
+    // background grid
+    svg.append('rect').attr('x',0).attr('y',0).attr('width',width).attr('height',height).attr('fill','transparent');
+    const g = svg.append('g');
+    // draw houses
+    g.selectAll('circle.house').data(houses).join('circle')
+      .attr('class','house')
+      .attr('cx',d=>d.x).attr('cy',d=>d.y).attr('r',5)
+      .attr('fill',d=> clusters ? clusters[d.id] : '#9bd')
+      .attr('stroke','rgba(0,0,0,0.2)');
+  }
+
+  // simple k-means implementation
+  function kmeans(points, k, maxIter=40){
+    if(k<=0) return null;
+    // init centroids randomly
+    let centroids = d3.shuffle(points.slice()).slice(0,k).map(p=>({x:p.x,y:p.y}));
+    let assignments = new Array(points.length).fill(0);
+    for(let iter=0; iter<maxIter; iter++){
+      // assign
+      let changed = false;
+      for(let i=0;i<points.length;i++){
+        let best = 0; let bestd = Infinity;
+        for(let j=0;j<k;j++){
+          const dx = points[i].x - centroids[j].x; const dy = points[i].y - centroids[j].y; const d = dx*dx+dy*dy;
+          if(d < bestd){ best = j; bestd = d; }
+        }
+        if(assignments[i] !== best){ changed = true; assignments[i] = best; }
+      }
+      // recompute
+      const sums = Array.from({length:k}, ()=>({x:0,y:0,n:0}));
+      for(let i=0;i<points.length;i++){
+        const a = assignments[i]; sums[a].x += points[i].x; sums[a].y += points[i].y; sums[a].n += 1;
+      }
+      for(let j=0;j<k;j++){
+        if(sums[j].n>0) centroids[j] = {x: sums[j].x / sums[j].n, y: sums[j].y / sums[j].n};
+      }
+      if(!changed) break;
+    }
+    return {assignments, centroids};
+  }
+
+  function colorForCluster(i){
+    const palette = ['#ff7b7b','#ffd166','#9bdc7c','#7cc7ff','#cfa7ff','#ffa8d6','#ffc58f','#a8d5ff','#b1f0d1','#f7b267'];
+    return palette[i % palette.length];
+  }
+
+  // UI
+  const nHousesInput = document.getElementById('n-houses');
+  const kInput = document.getElementById('k');
+  const kVal = document.getElementById('k-val');
+  const runBtn = document.getElementById('run-kmeans');
+  const chartCtx = document.getElementById('cluster-chart').getContext('2d');
+  let chart = null;
+
+  function updateChart(counts){
+    const labels = counts.map((c,i)=>`簇 ${i+1}`);
+    const data = counts;
+    if(chart) chart.destroy();
+    chart = new Chart(chartCtx, { type:'bar', data:{labels, datasets:[{label:'节点数', data}]}, options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}}});
+  }
+
+  function run(){
+    genHouses(Number(nHousesInput.value));
+    const k = Number(kInput.value);
+    if(k<=1){ draw(houses,null); updateChart([houses.length]); document.getElementById('cluster-legend').innerHTML=''; return; }
+    const res = kmeans(houses, k);
+    const assignments = res.assignments;
+    const clusterColor = assignments.map(a=>colorForCluster(a));
+    // map colors per house id
+    const clustersById = {};
+    assignments.forEach((a,i)=> clustersById[houses[i].id] = colorForCluster(a));
+    draw(houses, clustersById);
+    // stats
+    const counts = Array.from({length:k}, ()=>0);
+    assignments.forEach(a=>counts[a]++);
+    updateChart(counts);
+    const legend = document.getElementById('cluster-legend'); legend.innerHTML='';
+    counts.forEach((c,i)=>{ const div=document.createElement('div'); div.innerHTML=`<div class='dot' style='background:${colorForCluster(i)}'></div> 簇 ${i+1}: ${c}`; legend.appendChild(div); });
+  }
+
+  nHousesInput.addEventListener('input', ()=>{ run(); });
+  kInput.addEventListener('input', ()=>{ kVal.textContent = kInput.value; });
+  runBtn.addEventListener('click', run);
+
+  // initial
+  run();
+})();
+
+// --- TABS ---
+(function(){
+  const tabs = [ 'math','urban','examples','source' ];
+  tabs.forEach(t=>{
+    document.getElementById('tab-'+t).addEventListener('click', ()=>{
+      tabs.forEach(x=>{ document.getElementById('tab-'+x).classList.remove('active'); document.getElementById('panel-'+x).classList.remove('active'); });
+      document.getElementById('tab-'+t).classList.add('active'); document.getElementById('panel-'+t).classList.add('active');
+    });
+  });
+})();
+
+</script>
+</body>
+</html>

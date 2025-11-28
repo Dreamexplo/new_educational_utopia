@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>同余的艺术 (The Art of Congruence)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        /* 模态窗口 */
+        .modal-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease-in-out;
+        }
+        .modal-backdrop.visible { opacity: 1; pointer-events: auto; }
+        .modal-content {
+            transform: scale(0.9);
+            transition: transform 0.3s ease-in-out;
+        }
+        .modal-backdrop.visible .modal-content { transform: scale(1); }
+
+        /* 窗口 2 (计算) */
+        #calc-content code {
+            font-family: "Courier New", Courier, monospace;
+            font-size: 1.1em;
+            line-height: 1.8;
+            background-color: #111827; /* gray-900 */
+            color: #fcd34d; /* amber-300 */
+            padding: 16px;
+            border-radius: 8px;
+            border: 1px solid #374151; /* gray-700 */
+            white-space: pre-wrap;
+            overflow-x: auto;
+            display: block;
+            margin-top: 8px;
+        }
+        #calc-content details { border-bottom: 1px solid #374151; }
+        #calc-content summary { cursor: pointer; font-weight: 600; color: #d1d5db; }
+        #calc-content summary:hover { color: #facc15; }
+        
+        /* 窗口 4 (剧情) */
+        #plot-content {
+            max-h-[300px] md:max-h-full overflow-y-auto;
+            background-color: #111827;
+            border-radius: 8px;
+            border: 1px solid #374151;
+            padding: 12px;
+        }
+        .plot-entry { margin-bottom: 12px; border-bottom: 1px dashed #374151; padding-bottom: 12px; }
+        .plot-speaker { font-weight: 700; margin-bottom: 4px; }
+        .speaker-wise { color: #facc15; }
+        .speaker-player { color: #60a5fa; }
+        .plot-text { color: #d1d5db; line-height: 1.7; }
+
+        /* 剧情中的可视化 (v2 - 修复) */
+        .viz-container {
+            background: #1f2937;
+            border: 1px solid #4b5563;
+            border-radius: 8px;
+            padding: 12px;
+            margin: 10px 0;
+        }
+        .stick {
+            height: 20px;
+            border: 1px solid #fcd34d;
+            margin-bottom: 8px;
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        /* 基础网格 (10x10 = 100个单元) (v2) */
+        .viz-grid-base {
+            display: grid;
+            grid-template-columns: repeat(10, 20px);
+            grid-template-rows: repeat(10, 20px);
+            width: 202px; /* 200px + 2px border */
+            height: 202px; /* 200px + 2px border */
+            border: 1px solid #facc15; /* 粗外框 */
+            margin-top: 8px;
+        }
+        .viz-grid-base .unit {
+            width: 20px;
+            height: 20px;
+            box-sizing: border-box;
+            border: 1px solid #4b5563; /* 细内线 */
+        }
+
+        /* 10进制: 10x1 (行) */
+        .viz-grid-base.base-10 .unit {
+            border-bottom: 2px solid #fcd34d; /* 粗水平线 */
+        }
+        .viz-grid-base.base-10 .unit:nth-child(n+91) { /* 第10行 */
+            border-bottom: 1px solid #4b5563; /* 恢复细线 */
+        }
+
+        /* 4进制: 2x2 (25块) */
+        /* 粗水平线 (行: 2, 4, 6, 8) */
+        .viz-grid-base.base-4 .unit:nth-child(n+11):nth-child(-n+20), /* row 2 */
+        .viz-grid-base.base-4 .unit:nth-child(n+31):nth-child(-n+40), /* row 4 */
+        .viz-grid-base.base-4 .unit:nth-child(n+51):nth-child(-n+60), /* row 6 */
+        .viz-grid-base.base-4 .unit:nth-child(n+71):nth-child(-n+80) { /* row 8 */
+            border-bottom: 2px solid #fcd34d;
+        }
+        /* 粗垂直线 (列: 2, 4, 6, 8) */
+        .viz-grid-base.base-4 .unit:nth-child(10n+2), /* col 2 */
+        .viz-grid-base.base-4 .unit:nth-child(10n+4), /* col 4 */
+        .viz-grid-base.base-4 .unit:nth-child(10n+6), /* col 6 */
+        .viz-grid-base.base-4 .unit:nth-child(10n+8) { /* col 8 */
+            border-right: 2px solid #fcd34d;
+        }
+
+        /* 2进制: 1x2 (50块) */
+        /* 粗垂直线 (偶数列: 2, 4, 6, 8) */
+        .viz-grid-base.base-2 .unit:nth-child(10n+2),
+        .viz-grid-base.base-2 .unit:nth-child(10n+4),
+        .viz-grid-base.base-2 .unit:nth-child(10n+6),
+        .viz-grid-base.base-2 .unit:nth-child(10n+8) {
+            border-right: 2px solid #fcd34d;
+        }
+        
+        /* 窗口 1 (钟表) */
+        #clock-face {
+            width: 280px;
+            height: 280px;
+            border-radius: 50%;
+            border: 6px solid #facc15;
+            position: relative;
+            margin: 20px auto;
+            background: #374151;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        }
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .turntable-anim { animation: spin 60s linear infinite; }
+        .clock-number {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            text-align: center;
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #d1d5db;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+        .clock-hand {
+            position: absolute;
+            left: 138px;
+            bottom: 50%;
+            transform-origin: bottom;
+            transition: transform 0.5s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+            border-radius: 4px 4px 0 0;
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-300 flex flex-col items-center justify-center min-h-screen p-4">
+
+    <audio id="music-try" loop src="https://cdn.pixabay.com/audio/2022/05/27/audio_18b915648c.mp3"></audio>
+    <audio id="music-plot" loop src="https://cdn.pixabay.com/audio/2022/11/17/audio_87460b63b3.mp3"></audio>
+
+    <div id="game-main" class="w-full max-w-6xl mx-auto hidden">
+        <div class="flex justify-between items-center mb-6">
+            <h1 id="main-title" class="text-3xl md:text-4xl font-bold text-yellow-400 text-left">同余的艺术</h1>
+            <div>
+                <button id="settings-btn" class="bg-gray-700 hover:bg-gray-600 text-yellow-400 font-bold py-2 px-4 rounded-lg transition duration-300">
+                    设置 (Settings)
+                </button>
+                 <button id="exit-btn" class="ml-2 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">
+                    返回主菜单
+                </button>
+            </div>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            
+            <div id="window-visualization" class="bg-gray-800 rounded-2xl shadow-2xl p-6 space-y-4 md:row-span-2 order-1">
+                <h3 id="w1-title" class="text-2xl font-bold text-yellow-400 border-b border-gray-700 pb-3">窗口 1: 同余钟表</h3>
+                
+                <div id="clock-container" class="flex flex-col items-center justify-center min-h-[350px]">
+                    <div id="clock-face" class="turntable-anim">
+                        </div>
+                    <p id="clock-legend" class="text-center mt-4 text-sm space-x-4">
+                        <span id="w1-legend-a" class="text-blue-400 font-semibold">■ (a) 指针</span>
+                        <span id="w1-legend-b" class="text-rose-400 font-semibold">■ (b) 指针</span>
+                    </p>
+                </div>
+            </div>
+
+            <div id="window-calculation" class="bg-gray-800 rounded-2xl shadow-2xl p-6 order-2">
+                <h3 id="w2-title" class="text-2xl font-bold text-yellow-400 border-b border-gray-700 pb-3">窗口 2: 自动计算</h3>
+                <div id="calc-content" class="mt-4">
+                    <details open>
+                        <summary id="w2-summary">当前同余计算</summary>
+                        <code id="calc-output">
+// 等待输入...
+                        </code>
+                    </details>
+                </div>
+            </div>
+            
+            <div id="window-controls" class="bg-gray-800 rounded-2xl shadow-2xl p-6 order-3">
+                <h3 id="w3-title" class="text-2xl font-bold text-yellow-400 border-b border-gray-700 pb-3">窗口 3: 自由模式</h3>
+                <div id="controls-content" class="mt-4 space-y-4">
+                    <div>
+                        <label for="input-m" class="block mb-2 text-sm font-medium text-gray-300">模 (m):</label>
+                        <input type="number" id="input-m" class="bg-gray-600 border border-gray-500 text-white text-lg rounded-lg focus:ring-yellow-500 focus:border-yellow-500 block w-full p-2.5" value="12" min="1" max="60">
+                    </div>
+                    <div>
+                        <label for="input-a" class="block mb-2 text-sm font-medium text-gray-300">数字 a:</label>
+                        <input type="number" id="input-a" class="bg-gray-600 border border-gray-500 text-white text-lg rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5" value="10" min="-1000" max="1000">
+                    </div>
+                    <div>
+                        <label for="input-b" class="block mb-2 text-sm font-medium text-gray-300">数字 b:</label>
+                        <input type="number" id="input-b" class="bg-gray-600 border border-gray-500 text-white text-lg rounded-lg focus:ring-rose-500 focus:border-rose-500 block w-full p-2.5" value="22" min="-1000" max="1000">
+                    </div>
+                    <p id="congruence-result" class="text-center text-xl font-bold h-6"></p>
+                </div>
+            </div>
+
+            <div id="window-plot" class="bg-gray-800 rounded-2xl shadow-2xl p-6 order-4">
+                <h3 id="w4-title" class="text-2xl font-bold text-yellow-400 border-b border-gray-700 pb-3">窗口 4: 剧情与解释</h3>
+                <div id="plot-content" class="mt-4">
+                    </div>
+                <div id="plot-controls" class="mt-4 text-right hidden">
+                    <button id="prev-plot-btn" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">
+                        &larr; 上一节
+                    </button>
+                    <button id="next-plot-btn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">
+                        下一节 &rarr;
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="settings-modal" class="modal-backdrop">
+        <div class="modal-content bg-gray-700 rounded-2xl shadow-2xl p-8 max-w-md w-full space-y-4">
+            <h2 id="settings-title" class="text-2xl font-bold mb-4 text-yellow-400 text-center">游戏设置</h2>
+            
+            <div class="text-left">
+                <label for="volume-slider" class="block mb-2 text-sm font-medium text-gray-300">音量 (Volume):</label>
+                <input id="volume-slider" type="range" min="0" max="1" step="0.05" value="0.5" class="w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer">
+            </div>
+
+            <div class="text-left">
+                <label for="language-select" class="block mb-2 text-sm font-medium text-gray-300">语言 (Language):</label>
+                <select id="language-select" class="bg-gray-600 border border-gray-500 text-white text-sm rounded-lg focus:ring-yellow-500 focus:border-yellow-500 block w-full p-2.5">
+                    <option value="zh">中文 (Chinese)</option>
+                    <option value="en">English</option>
+                </select>
+            </div>
+            
+             <div class="text-left">
+                <label id="settings-screen" class="block mb-2 text-sm font-medium text-gray-300">屏幕大小 (Screen):</label>
+                <button id="fullscreen-btn" class="w-full bg-gray-600 hover:bg-gray-500 text-white font-bold py-2 px-4 rounded-lg transition duration-300">
+                    切换全屏 (Toggle Fullscreen)
+                </button>
+            </div>
+
+            <div class="pt-4">
+                <button id="settings-close-btn" class="w-full bg-yellow-500 hover:bg-yellow-600 text-gray-900 font-bold py-3 px-4 rounded-lg transition duration-300">
+                    关闭
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="game-setup-modal" class="modal-backdrop visible">
+        <div class="modal-content bg-gray-700 rounded-2xl shadow-2xl p-8 max-w-lg w-full space-y-4 text-center">
+            <h2 id="setup-title" class="text-3xl font-bold mb-4 text-yellow-400">欢迎来到 同余的艺术</h2>
+            
+            <img src="https://raw.githubusercontent.com/Dreamexplo/html_test/main/image/game_cover.png" 
+                 alt="Abstract geometric art"
+                 class="rounded-lg shadow-lg mx-auto w-full max-w-xs object-cover h-48">
+            
+            <p id="setup-p" class="text-gray-300">选择一个模式开始你的旅程：</p>
+
+            <div class="pt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                <button id="start-teaching-btn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg transition duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1">
+                    <span class="text-xl block">教学模式</span>
+                    <span class="text-sm block">(推荐初学者)</span>
+                </button>
+                <button id="start-free-btn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-6 rounded-lg transition duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1">
+                    <span class="text-xl block">自由模式</span>
+                    <span class="text-sm block">(自由探索)</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            // --- 全局游戏状态 ---
+            let gameState = {
+                mode: 'setup', // 'setup', 'teaching', 'free'
+                language: 'zh',
+                volume: 0.5,
+                currentPlot: 0,
+                a: 10,
+                b: 22,
+                m: 12,
+                musicTry: document.getElementById('music-try'),
+                musicPlot: document.getElementById('music-plot'),
+            };
+
+            // --- 剧情数据 (v2: 添加英文) ---
+            const plotData = {
+                zh: [
+                    { stage: 'plot', speaker: '智者', text: '怎么样？昨天你和神奇的二叉星人通信还愉快吧？' },
+                    { stage: 'plot', speaker: '玩家', text: '有点意思，他们的钟表周期竟然是4，不是我们的12。' },
+                    { stage: 'plot', speaker: '智者', text: '这就是我昨天给你展示的进制，看下面这个方格大小是100，如果以1为单位就是100个小方格，如果以我们人类的10进制就是10个长条形的划分，如果是4进制就是25个块，如果是二叉星人手指数的二进制，那就是50个小方块。', viz: 'gridViz' },
+                    { stage: 'plot', speaker: '玩家', text: '好神奇啊！' },
+                    { stage: 'plot', speaker: '智者', text: '你已经注意到数的进制的周期性了，我们这里的同余也是这样的。两个数就好比不同长度的木棍（对话窗口给出不同长度的可视化木棍）他们按照某种单位块来划分也许会有相同的余数，也就是剩余不足一块的长度，那么这两个数就是同余哦，那个用来划分的单位块就是同余的模，也可以说就是我们用的测量工具。', viz: 'stickViz' },
+                    { stage: 'plot', speaker: '玩家', text: '那一个数和他的余数也是同余啦。' },
+                    { stage: 'plot', speaker: '智者', text: '那是自然！赶快在我们的钟表转盘上感受一下吧！' },
+                    { stage: 'try', speaker: '智者', text: '这就是“尝试”阶段。看看钟表，它现在的模 (m) 是 12。数字 "10" 和 "22" 指向了同一个位置！因为 10 % 12 = 10，而 22 % 12 = 10。试试在 窗口3 调整数字 a, b 和 模 m 看看会发生什么。' }
+                ],
+                en: [
+                    { stage: 'plot', speaker: 'Wise One', text: 'So, how was communicating with the amazing Binary Aliens yesterday?' },
+                    { stage: 'plot', speaker: 'Player', text: 'It was... interesting. Their clock has a cycle of 4, not 12 like ours.' },
+                    { stage: 'plot', speaker: 'Wise One', text: 'That\'s exactly the number bases I showed you. Look at this 100-unit grid. If the unit is 1, it\'s 100 small squares. For our human base-10, it\'s 10 long strips. For base-4, it\'s 25 blocks. And for the Binary Aliens\' base-2, it\'s 50 smaller blocks.', viz: 'gridViz' },
+                    { stage: 'plot', speaker: 'Player', text: 'That\'s amazing!' },
+                    { stage: 'plot', speaker: 'Wise One', text: 'You\'ve already noticed the periodic nature of number bases. Congruence, which we\'re learning about, is just like that. Think of two numbers as two sticks of different lengths. If we measure them with a specific unit (the "modulus"), they might have the same remainder—the leftover bit that\'s too short to make a full unit. If they do, they are "congruent".', viz: 'stickViz' },
+                    { stage: 'plot', speaker: 'Player', text: 'So, a number is congruent to its own remainder?' },
+                    { stage: 'plot', speaker: 'Wise One', text: 'Exactly! Now, go and experience it on our clock turntable!' },
+                    { stage: 'try', speaker: 'Wise One', text: 'This is the "Try" phase. Look at the clock. Its modulus (m) is 12. The numbers "10" and "22" both point to the same spot! Because 10 % 12 = 10, and 22 % 12 = 10. Try adjusting the numbers a, b, and the modulus m in Window 3 to see what happens.' }
+                ]
+            };
+
+            // --- 国际化 (i18n) 字典 (v2: 新增) ---
+            const i18n = {
+                zh: {
+                    title: "同余的艺术",
+                    settings: "设置 (Settings)",
+                    exit: "返回主菜单",
+                    welcome: "欢迎来到 同余的艺术",
+                    chooseMode: "选择一个模式开始你的旅程：",
+                    teachMode: "教学模式",
+                    teachSub: "(推荐初学者)",
+                    freeMode: "自由模式",
+                    freeSub: "(自由探索)",
+                    settingsTitle: "游戏设置",
+                    volume: "音量 (Volume):",
+                    language: "语言 (Language):",
+                    screen: "屏幕大小 (Screen):",
+                    fullscreen: "切换全屏 (Toggle Fullscreen)",
+                    close: "关闭",
+                    w1Title: "窗口 1: 同余钟表",
+                    legendA: "■ (a) 指针",
+                    legendB: "■ (b) 指针",
+                    w2Title: "窗口 2: 自动计算",
+                    w2Summary: "当前同余计算",
+                    w3Title: "窗口 3: 自由模式",
+                    modulus: "模 (m):",
+                    numA: "数字 a:",
+                    numB: "数字 b:",
+                    w4Title: "窗口 4: 剧情与解释",
+                    prevPlot: "← 上一节",
+                    nextPlot: "下一节 →",
+                    waitInput: "// 等待输入...",
+                    calcTitle: "// --- 同余计算 ---",
+                    remTitle: "// --- 求余数 (Remainder) ---",
+                    conclTitle: "// --- 结论 (Conclusion) ---",
+                    conclRes: "a ≡ b (mod m) 结果: ",
+                    congruent: "True (同余)",
+                    notCongruent: "False (不同余)",
+                    errModulus: "// 错误: 模 (m) 必须 > 0",
+                    errRange: "模 (m) 必须在 1 到 60 之间才能可视化。",
+                    resCongruent: "a ≡ b (同余)",
+                    resNotCongruent: "a <binary data, 1 bytes><binary data, 1 bytes><binary data, 1 bytes> b (不同余)",
+                    gridTotal: "总共 100 个方格 (10x10):",
+                    gridBase10: "<strong>10 进制 (10 个 10x1 的长条):</strong>",
+                    gridBase4: "<strong>4 进制 (25 个 2x2 方块):</strong>",
+                    gridBase2: "<strong>2 进制 (50 个 1x2 方块):</strong>",
+                    stickA: "木棍 A (长度 22):",
+                    stickB: "木棍 B (长度 10):",
+                    stickM: "测量工具 (模 12):",
+                    remSame: "余数相同!",
+                },
+                en: {
+                    title: "The Art of Congruence",
+                    settings: "Settings",
+                    exit: "Exit to Menu",
+                    welcome: "Welcome to The Art of Congruence",
+                    chooseMode: "Choose a mode to start your journey:",
+                    teachMode: "Teaching Mode",
+                    teachSub: "(Recommended)",
+                    freeMode: "Free Mode",
+                    freeSub: "(Free Exploration)",
+                    settingsTitle: "Game Settings",
+                    volume: "Volume:",
+                    language: "Language:",
+                    screen: "Screen:",
+                    fullscreen: "Toggle Fullscreen",
+                    close: "Close",
+                    w1Title: "Window 1: Congruence Clock",
+                    legendA: "■ (a) Hand",
+                    legendB: "■ (b) Hand",
+                    w2Title: "Window 2: Auto-Calculation",
+                    w2Summary: "Current Congruence Calculation",
+                    w3Title: "Window 3: Free Mode",
+                    modulus: "Modulus (m):",
+                    numA: "Number a:",
+                    numB: "Number b:",
+                    w4Title: "Window 4: Plot & Explanation",
+                    prevPlot: "← Previous",
+                    nextPlot: "Next →",
+                    waitInput: "// Awaiting input...",
+                    calcTitle: "// --- Congruence Calculation ---",
+                    remTitle: "// --- Remainder ---",
+                    conclTitle: "// --- Conclusion ---",
+                    conclRes: "a ≡ b (mod m) Result: ",
+                    congruent: "True (Congruent)",
+                    notCongruent: "False (Not Congruent)",
+                    errModulus: "// Error: Modulus (m) must be > 0",
+                    errRange: "Modulus (m) must be between 1 and 60 to visualize.",
+                    resCongruent: "a ≡ b (Congruent)",
+                    resNotCongruent: "a <binary data, 1 bytes><binary data, 1 bytes><binary data, 1 bytes> b (Not Congruent)",
+                    gridTotal: "Total 100 units (10x10):",
+                    gridBase10: "<strong>Base-10 (10 strips of 10x1):</strong>",
+                    gridBase4: "<strong>Base-4 (25 blocks of 2x2):</strong>",
+                    gridBase2: "<strong>Base-2 (50 blocks of 1x2):</strong>",
+                    stickA: "Stick A (Length 22):",
+                    stickB: "Stick B (Length 10):",
+                    stickM: "Measuring Unit (Mod 12):",
+                    remSame: "Remainders are the same!",
+                }
+            };
+
+            // --- DOM 元素引用 ---
+            const gameMain = document.getElementById('game-main');
+            const gameSetupModal = document.getElementById('game-setup-modal');
+            const settingsModal = document.getElementById('settings-modal');
+            
+            const startTeachingBtn = document.getElementById('start-teaching-btn');
+            const startFreeBtn = document.getElementById('start-free-btn');
+            
+            const settingsBtn = document.getElementById('settings-btn');
+            const exitBtn = document.getElementById('exit-btn');
+            
+            const settingsCloseBtn = document.getElementById('settings-close-btn');
+            const volumeSlider = document.getElementById('volume-slider');
+            const languageSelect = document.getElementById('language-select');
+            const fullscreenBtn = document.getElementById('fullscreen-btn');
+
+            const clockFace = document.getElementById('clock-face');
+            const calcOutput = document.getElementById('calc-output');
+
+            const windowControls = document.getElementById('window-controls');
+            const inputM = document.getElementById('input-m');
+            const inputA = document.getElementById('input-a');
+            const inputB = document.getElementById('input-b');
+            const congruenceResult = document.getElementById('congruence-result');
+            
+            const windowPlot = document.getElementById('window-plot');
+            const plotContent = document.getElementById('plot-content');
+            const plotControls = document.getElementById('plot-controls');
+            const prevPlotBtn = document.getElementById('prev-plot-btn');
+            const nextPlotBtn = document.getElementById('next-plot-btn');
+
+            // (v2) DOM 引用对象，用于 i18n
+            const dom = {
+                title: document.querySelector('title'),
+                mainTitle: document.getElementById('main-title'),
+                settingsBtn: document.getElementById('settings-btn'),
+                exitBtn: document.getElementById('exit-btn'),
+                setupTitle: document.getElementById('setup-title'),
+                setupP: document.getElementById('setup-p'),
+                setupTeachBtn: startTeachingBtn.querySelector('span:first-child'),
+                setupTeachSub: startTeachingBtn.querySelector('span:last-child'),
+                setupFreeBtn: startFreeBtn.querySelector('span:first-child'),
+                setupFreeSub: startFreeBtn.querySelector('span:last-child'),
+                settingsModalTitle: document.getElementById('settings-title'),
+                settingsVolume: settingsModal.querySelector('label[for="volume-slider"]'),
+                settingsLang: settingsModal.querySelector('label[for="language-select"]'),
+                settingsScreen: document.getElementById('settings-screen'),
+                settingsFullscreen: document.getElementById('fullscreen-btn'),
+                settingsClose: document.getElementById('settings-close-btn'),
+                w1Title: document.getElementById('w1-title'),
+                w1LegendA: document.getElementById('w1-legend-a'),
+                w1LegendB: document.getElementById('w1-legend-b'),
+                w2Title: document.getElementById('w2-title'),
+                w2Summary: document.getElementById('w2-summary'),
+                w3Title: document.getElementById('w3-title'),
+                w3Mod: document.querySelector('label[for="input-m"]'),
+                w3A: document.querySelector('label[for="input-a"]'),
+                w3B: document.querySelector('label[for="input-b"]'),
+                w4Title: document.getElementById('w4-title'),
+                w4Prev: document.getElementById('prev-plot-btn'),
+                w4Next: document.getElementById('next-plot-btn'),
+            };
+
+            // --- 事件监听 ---
+            
+            startTeachingBtn.addEventListener('click', () => startGame('teaching'));
+            startFreeBtn.addEventListener('click', () => startGame('free'));
+            exitBtn.addEventListener('click', exitToMenu);
+
+            settingsBtn.addEventListener('click', () => settingsModal.classList.add('visible'));
+            settingsCloseBtn.addEventListener('click', () => settingsModal.classList.remove('visible'));
+            volumeSlider.addEventListener('input', handleVolumeChange);
+            languageSelect.addEventListener('change', handleLanguageChange);
+            fullscreenBtn.addEventListener('click', toggleFullscreen);
+
+            inputM.addEventListener('input', handleFreeModeInput);
+            inputA.addEventListener('input', handleFreeModeInput);
+            inputB.addEventListener('input', handleFreeModeInput);
+
+            nextPlotBtn.addEventListener('click', () => advancePlot(1));
+            prevPlotBtn.addEventListener('click', () => advancePlot(-1));
+
+            // --- 核心逻辑函数 ---
+
+            function startGame(mode) {
+                gameState.mode = mode;
+                gameSetupModal.classList.remove('visible');
+                gameMain.classList.remove('hidden');
+                
+                if (mode === 'teaching') {
+                    gameState.currentPlot = 0;
+                    windowControls.classList.add('hidden');
+                    windowPlot.classList.remove('hidden');
+                    plotControls.classList.remove('hidden');
+                    updatePlot();
+                } else {
+                    windowControls.classList.remove('hidden');
+                    windowPlot.classList.add('hidden');
+                    plotControls.classList.add('hidden');
+                    handleFreeModeInput();
+                    playMusic(gameState.musicTry);
+                }
+                
+                handleVolumeChange();
+            }
+
+            function exitToMenu() {
+                gameMain.classList.add('hidden');
+                gameSetupModal.classList.add('visible');
+                stopAllMusic();
+            }
+
+            // --- (v2) 语言切换 ---
+            function handleLanguageChange() {
+                const lang = languageSelect.value;
+                gameState.language = lang;
+                updateLanguage(lang);
+            }
+
+            function updateLanguage(lang) {
+                const t = i18n[lang];
+                
+                // 更新静态UI
+                dom.title.textContent = t.title;
+                dom.mainTitle.textContent = t.title;
+                dom.settingsBtn.textContent = t.settings;
+                dom.exitBtn.textContent = t.exit;
+                
+                dom.setupTitle.textContent = t.welcome;
+                dom.setupP.textContent = t.chooseMode;
+                dom.setupTeachBtn.textContent = t.teachMode;
+                dom.setupTeachSub.textContent = t.teachSub;
+                dom.setupFreeBtn.textContent = t.freeMode;
+                dom.setupFreeSub.textContent = t.freeSub;
+                
+                dom.settingsModalTitle.textContent = t.settingsTitle;
+                dom.settingsVolume.textContent = t.volume;
+                dom.settingsLang.textContent = t.language;
+                dom.settingsScreen.textContent = t.screen;
+                dom.settingsFullscreen.textContent = t.fullscreen;
+                dom.settingsClose.textContent = t.close;
+                
+                dom.w1Title.textContent = t.w1Title;
+                dom.w1LegendA.innerHTML = t.legendA;
+                dom.w1LegendB.innerHTML = t.legendB;
+                dom.w2Title.textContent = t.w2Title;
+                dom.w2Summary.textContent = t.w2Summary;
+                dom.w3Title.textContent = t.w3Title;
+                dom.w3Mod.textContent = t.modulus;
+                dom.w3A.textContent = t.numA;
+                dom.w3B.textContent = t.numB;
+                dom.w4Title.textContent = t.w4Title;
+                dom.w4Prev.innerHTML = t.prevPlot;
+                dom.w4Next.innerHTML = t.nextPlot;
+
+                // 更新动态内容
+                if (gameState.mode === 'teaching') {
+                    updatePlot(); // 重绘剧情
+                }
+                updateVisualization(); // 重绘计算和钟表
+            }
+
+            // --- 设置与音乐 ---
+            function playMusic(musicEl) {
+                stopAllMusic();
+                if (musicEl) {
+                    musicEl.volume = gameState.volume;
+                    musicEl.play().catch(e => console.warn("Music play failed:", e));
+                }
+            }
+            
+            function stopAllMusic() {
+                gameState.musicTry.pause();
+                gameState.musicTry.currentTime = 0;
+                gameState.musicPlot.pause();
+                gameState.musicPlot.currentTime = 0;
+            }
+
+            function handleVolumeChange() {
+                gameState.volume = volumeSlider.value;
+                gameState.musicTry.volume = gameState.volume;
+                gameState.musicPlot.volume = gameState.volume;
+            }
+            
+            function toggleFullscreen() {
+                if (!document.fullscreenElement) {
+                    document.documentElement.requestFullscreen();
+                } else {
+                    if (document.exitFullscreen) {
+                        document.exitFullscreen();
+                    }
+                }
+            }
+
+            // --- 自由模式 ---
+            function handleFreeModeInput() {
+                if (gameState.mode !== 'free' && gameState.mode !== 'teaching') return;
+                
+                const m = parseInt(inputM.value, 10);
+                const a = parseInt(inputA.value, 10);
+                const b = parseInt(inputB.value, 10);
+
+                if (isNaN(m) || isNaN(a) || isNaN(b)) { return; }
+
+                gameState.m = m;
+                gameState.a = a;
+                gameState.b = b;
+
+                updateVisualization();
+            }
+            
+            // --- 教学模式 ---
+            function advancePlot(direction) {
+                const lang = gameState.language;
+                const newIndex = gameState.currentPlot + direction;
+                
+                if (newIndex >= 0 && newIndex < plotData[lang].length) {
+                    gameState.currentPlot = newIndex;
+                    updatePlot();
+                }
+            }
+
+            function updatePlot() {
+                const lang = gameState.language;
+                const plot = plotData[lang][gameState.currentPlot];
+                
+                if (plot.stage === 'try' && gameState.musicTry.paused) {
+                    playMusic(gameState.musicTry);
+                } else if (plot.stage === 'plot' && gameState.musicPlot.paused) {
+                    playMusic(gameState.musicPlot);
+                }
+                
+                const speakerClass = (plot.speaker === '智者' || plot.speaker === 'Wise One') ? 'speaker-wise' : 'speaker-player';
+                let plotHTML = `
+                    <div class="plot-entry">
+                        <div class="plot-speaker ${speakerClass}">${plot.speaker}:</div>
+                        <div class="plot-text">${plot.text}</div>
+                        ${renderPlotVisualization(plot.viz)}
+                    </div>
+                `;
+                plotContent.innerHTML = plotHTML;
+                
+                prevPlotBtn.disabled = (gameState.currentPlot === 0);
+                nextPlotBtn.disabled = (gameState.currentPlot === plotData[lang].length - 1);
+                
+                if (plot.stage === 'try') {
+                    windowControls.classList.remove('hidden');
+                    inputM.value = 12;
+                    inputA.value = 10;
+                    inputB.value = 22;
+                    handleFreeModeInput();
+                } else {
+                    windowControls.classList.add('hidden');
+                    // 如果不在尝试阶段，也更新可视化以匹配剧情 (如果需要)
+                    // 但当前剧情不需要
+                }
+            }
+            
+            // --- (v2) 修复的可视化渲染 ---
+            function renderPlotVisualization(vizType) {
+                const t = i18n[gameState.language];
+                const gridHTML = Array(100).fill('<div class="unit"></div>').join('');
+
+                if (vizType === 'gridViz') {
+                    return `
+                    <div class="viz-container space-y-3">
+                        <p class="text-sm text-gray-400">${t.gridTotal}</p>
+                        <div class="flex flex-col sm:flex-row gap-4 justify-around items-center">
+                            <div>
+                                <p>${t.gridBase10}</p>
+                                <div class="viz-grid-base base-10">${gridHTML}</div>
+                            </div>
+                            <div>
+                                <p>${t.gridBase4}</p>
+                                <div class="viz-grid-base base-4">${gridHTML}</div>
+                            </div>
+                            <div>
+                                <p>${t.gridBase2}</p>
+                                <div class="viz-grid-base base-2">${gridHTML}</div>
+                            </div>
+                        </div>
+                    </div>
+                    `;
+                }
+                if (vizType === 'stickViz') {
+                    return `
+                    <div class="viz-container">
+                        <p>${t.stickA}</p>
+                        <div class="stick bg-rose-600" style="width: 90%;"></div>
+                        <p>${t.stickB}</p>
+                        <div class="stick bg-sky-600" style="width: 40.9%;"></div>
+                        <p>${t.stickM}</p>
+                        <div class="stick bg-yellow-600" style="width: 49.1%;"></div>
+                        <hr class="border-gray-600 my-2">
+                        <p class="text-gray-400 text-sm">(22 = 1 * 12 + <span class="text-green-400 font-bold text-lg">10</span>)</p>
+                        <p class="text-gray-400 text-sm">(10 = 0 * 12 + <span class="text-green-400 font-bold text-lg">10</span>)</p>
+                        <p class="font-bold text-white mt-2">${t.remSame}</p>
+                    </div>
+                    `;
+                }
+                return '';
+            }
+
+            /**
+             * 核心: 更新所有可视化
+             */
+            function updateVisualization() {
+                const { m, a, b } = gameState;
+                const t = i18n[gameState.language]; // (v2) 获取翻译
+
+                if (m <= 0 || m > 60) {
+                    clockFace.innerHTML = `<p class="text-center text-red-400 p-4">${t.errRange}</p>`;
+                    calcOutput.textContent = t.errModulus;
+                    congruenceResult.textContent = '';
+                    return;
+                }
+                
+                const a_rem = (a % m + m) % m;
+                const b_rem = (b % m + m) % m;
+                const isCongruent = (a_rem === b_rem);
+
+                // 更新钟表 (窗口 1)
+                clockFace.innerHTML = '';
+                const radius = 110;
+                const center = 140;
+            
+                for (let i = 0; i < m; i++) {
+                    const angle = (i / m) * 2 * Math.PI - (Math.PI / 2);
+                    const x = center + radius * Math.cos(angle) - 15;
+                    const y = center + radius * Math.sin(angle) - 15;
+                    const numEl = document.createElement('div');
+                    numEl.className = 'clock-number';
+                    numEl.style.left = `${x}px`;
+                    numEl.style.top = `${y}px`;
+                    numEl.textContent = i;
+                    numEl.id = `clock-num-${i}`;
+                    clockFace.appendChild(numEl);
+                }
+                
+                const aEl = document.getElementById(`clock-num-${a_rem}`);
+                const bEl = document.getElementById(`clock-num-${b_rem}`);
+
+                if (isCongruent) {
+                    if(aEl) {
+                        aEl.classList.add('bg-green-500', 'text-white', 'rounded-full', 'scale-125', 'z-10');
+                        aEl.innerHTML = `&nbsp;${a_rem}&nbsp;`;
+                    }
+                } else {
+                    if(aEl) aEl.classList.add('bg-blue-500', 'text-white', 'rounded-full', 'scale-125', 'z-10');
+                    if(bEl) bEl.classList.add('bg-rose-500', 'text-white', 'rounded-full', 'scale-125', 'z-10');
+                }
+                
+                const a_angle_deg = (a_rem / m) * 360;
+                const aHand = document.createElement('div');
+                aHand.className = 'clock-hand w-1 h-24 bg-blue-400 opacity-80';
+                aHand.style.transform = `rotate(${a_angle_deg}deg)`;
+                clockFace.appendChild(aHand);
+
+                const b_angle_deg = (b_rem / m) * 360;
+                const bHand = document.createElement('div');
+                bHand.className = 'clock-hand w-1 h-32 bg-rose-400 opacity-80';
+                bHand.style.transform = `rotate(${b_angle_deg}deg)`;
+                clockFace.appendChild(bHand);
+
+                // 更新计算窗口 (窗口 2) (v2)
+                let calcText = `${t.calcTitle}\n`;
+                calcText += `a = ${a}\n`;
+                calcText += `b = ${b}\n`;
+                calcText += `m = ${m}\n\n`;
+                calcText += `${t.remTitle}\n`;
+                calcText += `a % m = ${a} % ${m} = ${a_rem}\n`;
+                calcText += `b % m = ${b} % ${m} = ${b_rem}\n\n`;
+                calcText += `${t.conclTitle}\n`;
+                calcText += `a_rem ${isCongruent ? '==' : '!='} b_rem\n`;
+                calcText += `${t.conclRes} ${isCongruent ? t.congruent : t.notCongruent}`;
+                calcOutput.textContent = calcText;
+
+                // 更新自由模式结果 (窗口 3) (v2)
+                if (isCongruent) {
+                    congruenceResult.textContent = t.resCongruent;
+                    congruenceResult.className = 'text-center text-xl font-bold text-green-400';
+                } else {
+                    congruenceResult.textContent = t.resNotCongruent;
+                    congruenceResult.className = 'text-center text-xl font-bold text-red-400';
+                }
+            }
+
+            // --- 游戏初始化 ---
+            // (v2) 默认加载中文
+            updateLanguage(gameState.language);
+        });
+    </script>
+
+</body>
+</html>

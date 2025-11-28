@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Canvas 与 SVG 教程（交互版） - 包含拖拽、缩放、绘制、滤镜对比</title>
+<style>
+  :root{--bg:#0f1720;--card:#0b1520;--accent:#7dd3fc;--muted:#9aa6b2}
+  html,body{height:100%;margin:0;background:linear-gradient(180deg,#07101a 0%, #08131a 100%);color:#e6eef6;font-family:Inter,Arial, sans-serif}
+  .wrap{max-width:1200px;margin:20px auto;padding:20px}
+  h1{margin:0 0 6px 0}
+  p{color:var(--muted);margin-top:4px}
+  .grid{display:grid;grid-template-columns:1fr 480px;gap:18px;margin-top:18px}
+  .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.04);padding:14px;border-radius:10px}
+  .demo-canvas{background:#07121b;border-radius:8px;border:1px solid rgba(255,255,255,0.04);width:100%;height:320px;display:block}
+  .controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+  button,select{background:#0d2233;color:#fff;border:1px solid rgba(255,255,255,0.06);padding:6px 10px;border-radius:6px;cursor:pointer}
+  label{color:var(--muted)}
+  .row{display:flex;gap:10px}
+  .half{flex:1}
+  .small{font-size:13px;color:var(--muted)}
+  .side-preview{display:flex;gap:8px;align-items:center}
+  .download{margin-top:12px}
+  footer{color:var(--muted);font-size:13px;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Canvas 与 SVG 交互教程</h1>
+  <p>本文件包含：基础说明 + 可下载独立 HTML 文件（即本页）以及 4 个交互演示：拖拽、缩放、绘制工具、滤镜对比。</p>
+
+  <div class="grid">
+    <div class="card">
+      <h2>1. 拖拽示例（SVG 与 DOM 元素）</h2>
+      <p class="small">拖拽绿色方块（支持鼠标与触摸），并观察边界处理；按 <code>R</code> 重置位置。</p>
+      <div id="dragStage" style="position:relative;height:320px;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,0.04);background:linear-gradient(180deg,#08131c,#061018);">
+        <!-- SVG inside -->
+        <svg id="dragSVG" width="100%" height="100%" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid meet" style="display:block">
+          <rect x="40" y="40" width="120" height="80" rx="8" ry="8" fill="#2bba83" id="svgRect" style="cursor:grab" />
+          <text x="100" y="90" text-anchor="middle" alignment-baseline="middle" font-size="14" fill="#001">拖我</text>
+        </svg>
+      </div>
+
+      <div class="controls">
+        <label><input id="keepInBounds" type="checkbox" checked> 保持在边界内（Clamp）</label>
+        <label><input id="snapEdge" type="checkbox"> 吸附到边缘（Snap）</label>
+        <button id="resetDrag">重置位置</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. 缩放示例（Canvas：滚轮缩放 + 平移）</h2>
+      <p class="small">在画布上滚动鼠标缩放（Ctrl + 滚轮可更细致），拖动按住空格键则平移画布。</p>
+      <canvas id="zoomCanvas" class="demo-canvas" width="600" height="320"></canvas>
+
+      <div class="controls">
+        <button id="zoomReset">重置视图</button>
+        <label><input id="showGrid" type="checkbox" checked> 显示网格</label>
+        <span class="small">缩放: 鼠标轮 / 触摸捏合；平移: 按住空格+拖动或两指拖拽</span>
+      </div>
+    </div>
+
+    <div class="card" style="grid-column:1 / span 2">
+      <h2>3. 绘制工具（Canvas）</h2>
+      <p class="small">支持画笔、橡皮擦、颜色和粗细选择；支持撤销（Ctrl+Z / ⌘Z）。</p>
+      <div style="display:flex;gap:12px">
+        <canvas id="drawCanvas" width="800" height="300" class="demo-canvas" style="height:300px"></canvas>
+      </div>
+      <div class="controls">
+        <label>工具：
+          <select id="tool">
+            <option value="brush">画笔</option>
+            <option value="eraser">橡皮擦</option>
+          </select>
+        </label>
+        <label>颜色：<input type="color" id="color" value="#ff7a59"></label>
+        <label>粗细：<input id="size" type="range" min="1" max="60" value="6"></label>
+        <button id="undo">撤销</button>
+        <button id="clear">清空</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>4. 滤镜对比（Canvas 与 SVG）</h2>
+      <p class="small">比较不使用滤镜与使用 CSS / SVG 滤镜的效果。拖动滑块调整强度。</p>
+      <div class="row">
+        <div class="half side-preview">
+          <div style="text-align:center" class="small">原始 Canvas</div>
+          <canvas id="filterCanvas" width="320" height="200" style="border-radius:6px;"></canvas>
+        </div>
+        <div class="half side-preview">
+          <div style="text-align:center" class="small">CSS Filter（canvas）</div>
+          <canvas id="filterCanvasCSS" width="320" height="200" style="border-radius:6px;"></canvas>
+        </div>
+      </div>
+      <div class="controls">
+        <label>滤镜强度：<input id="filterRange" type="range" min="0" max="100" value="40"></label>
+        <select id="filterType">
+          <option value="blur">模糊 (blur)</option>
+          <option value="grayscale">灰度 (grayscale)</option>
+          <option value="sepia">怀旧 (sepia)</option>
+          <option value="contrast">对比度 (contrast)</option>
+        </select>
+        <button id="applyFilter">应用</button>
+      </div>
+      <div class="small" style="margin-top:8px">注意：某些滤镜（如模糊）在 Canvas 上使用 <code>filter</code> 仍可能性能较差；SVG filters 则更灵活但复杂。</div>
+    </div>
+
+  </div>
+
+  <div class="download">
+    <a id="downloadLink" download="canvas_svg_tutorial_interactive.html" href="#">下载本文件为独立 HTML</a>
+  </div>
+
+  <footer>说明：此文件为完整单文件示例，打开后即可使用所有演示（支持桌面与移动浏览器）。</footer>
+</div>
+
+<script>
+// ------------------ 1. 拖拽 SVG ------------------
+const svg = document.getElementById('dragSVG');
+const rect = document.getElementById('svgRect');
+const resetBtn = document.getElementById('resetDrag');
+const keepInBounds = document.getElementById('keepInBounds');
+const snapEdge = document.getElementById('snapEdge');
+
+let dragging = false;
+let start = {x:0,y:0};
+let orig = {x:40,y:40};
+
+function setRectPos(x,y){
+  // keep within viewBox 0..600 x 0..400
+  const w = parseFloat(rect.getAttribute('width')), h = parseFloat(rect.getAttribute('height'));
+  let nx = x, ny = y;
+  if(keepInBounds.checked){
+    nx = Math.max(0, Math.min(nx, 600 - w));
+    ny = Math.max(0, Math.min(ny, 400 - h));
+  }
+  rect.setAttribute('x', nx);
+  rect.setAttribute('y', ny);
+}
+
+rect.addEventListener('pointerdown', (e)=>{
+  rect.setPointerCapture(e.pointerId);
+  dragging = true;
+  start = {x: e.clientX, y: e.clientY};
+  orig = {x: parseFloat(rect.getAttribute('x')), y: parseFloat(rect.getAttribute('y'))};
+  rect.style.cursor = 'grabbing';
+});
+window.addEventListener('pointermove', (e)=>{
+  if(!dragging) return;
+  const dx = e.clientX - start.x;
+  const dy = e.clientY - start.y;
+  setRectPos(orig.x + dx * (600 / rect.getBoundingClientRect().width), orig.y + dy * (400 / rect.getBoundingClientRect().height));
+});
+window.addEventListener('pointerup', ()=>{
+  if(dragging && snapEdge.checked){
+    // 吸附到最近边缘
+    const x = parseFloat(rect.getAttribute('x')), y = parseFloat(rect.getAttribute('y')), w = parseFloat(rect.getAttribute('width')), h = parseFloat(rect.getAttribute('height'));
+    const distances = [
+      {edge:'left',dist:x},
+      {edge:'top',dist:y},
+      {edge:'right',dist:600 - (x + w)},
+      {edge:'bottom',dist:400 - (y + h)}
+    ];
+    distances.sort((a,b)=>a.dist-b.dist);
+    const nearest = distances[0].edge;
+    let nx=x, ny=y;
+    if(nearest==='left') nx = 8;
+    if(nearest==='right') nx = 600 - w - 8;
+    if(nearest==='top') ny = 8;
+    if(nearest==='bottom') ny = 400 - h - 8;
+    // animate simple
+    rect.style.transition = 'x 180ms linear, y 180ms linear';
+    setRectPos(nx, ny);
+    setTimeout(()=> rect.style.transition = '', 200);
+  }
+  dragging = false;
+  rect.style.cursor = 'grab';
+});
+resetBtn.addEventListener('click', ()=> setRectPos(40,40));
+window.addEventListener('keydown', (e)=>{ if(e.key==='r' || e.key==='R') setRectPos(40,40); });
+
+// ------------------ 2. 缩放 Canvas ------------------
+const zc = document.getElementById('zoomCanvas');
+const zctx = zc.getContext('2d');
+let scale = 1, origin = {x:0,y:0}, pan = {x:0,y:0};
+let isPanning = false, panStart = {x:0,y:0};
+
+function drawZoomScene(){
+  zctx.save();
+  zctx.clearRect(0,0,zc.width,zc.height);
+  // apply transform
+  zctx.translate(zc.width/2, zc.height/2);
+  zctx.scale(scale, scale);
+  zctx.translate(-zc.width/2 + pan.x, -zc.height/2 + pan.y);
+  // grid
+  if(document.getElementById('showGrid').checked){
+    const step = 40;
+    zctx.beginPath();
+    for(let x = -1000; x < 2000; x += step){
+      zctx.moveTo(x, -1000); zctx.lineTo(x, 2000);
+    }
+    for(let y = -1000; y < 2000; y += step){
+      zctx.moveTo(-1000, y); zctx.lineTo(2000, y);
+    }
+    zctx.strokeStyle = 'rgba(255,255,255,0.03)';
+    zctx.lineWidth = 1/scale;
+    zctx.stroke();
+  }
+  // some objects
+  for(let i=0;i<10;i++){
+    zctx.fillStyle = i%2? '#7dd3fc' : '#ffb86b';
+    zctx.fillRect(60 + i*60, 80 + i*20, 48, 48);
+  }
+  // center marker
+  zctx.fillStyle = '#ff7a59';
+  zctx.beginPath(); zctx.arc(zc.width/2, zc.height/2, 6/scale, 0, Math.PI*2); zctx.fill();
+  zctx.restore();
+}
+drawZoomScene();
+
+zc.addEventListener('wheel', (e)=>{
+  e.preventDefault();
+  // zoom under cursor
+  const rect = zc.getBoundingClientRect();
+  const mouseX = e.clientX - rect.left;
+  const mouseY = e.clientY - rect.top;
+  const delta = -e.deltaY;
+  const zoomFactor = (delta>0)? 1.12 : 0.88;
+  // Ctrl for fine control
+  const factor = e.ctrlKey ? Math.pow(zoomFactor, 0.3) : zoomFactor;
+  // compute world before zoom
+  const wx = (mouseX - zc.width/2)/scale - pan.x + zc.width/2;
+  const wy = (mouseY - zc.height/2)/scale - pan.y + zc.height/2;
+  scale *= factor;
+  // clamp scale
+  scale = Math.max(0.2, Math.min(scale, 6));
+  // adjust pan to keep cursor stable
+  pan.x = -( (mouseX - zc.width/2)/scale - wx - zc.width/2 );
+  pan.y = -( (mouseY - zc.height/2)/scale - wy - zc.height/2 );
+  drawZoomScene();
+}, {passive:false});
+
+window.addEventListener('keydown', (e)=>{
+  if(e.code==='Space'){ isPanning=true; zc.style.cursor='grabbing'; }
+  // reset
+  if(e.key==='0') { scale=1; pan={x:0,y:0}; drawZoomScene(); }
+});
+window.addEventListener('keyup', (e)=>{ if(e.code==='Space'){ isPanning=false; zc.style.cursor='default'; } });
+
+zc.addEventListener('pointerdown', (e)=>{
+  if(!isPanning) return;
+  zc.setPointerCapture(e.pointerId);
+  panStart = {x: e.clientX, y: e.clientY};
+});
+zc.addEventListener('pointermove', (e)=>{
+  if(!isPanning || e.pressure===0) return;
+  const dx = (e.clientX - panStart.x)/scale;
+  const dy = (e.clientY - panStart.y)/scale;
+  pan.x += dx; pan.y += dy;
+  panStart = {x:e.clientX,y:e.clientY};
+  drawZoomScene();
+});
+zc.addEventListener('pointerup', (e)=>{ try{ zc.releasePointerCapture(e.pointerId);}catch{} });
+
+// reset button
+document.getElementById('zoomReset').addEventListener('click', ()=>{
+  scale = 1; pan = {x:0,y:0}; drawZoomScene();
+});
+
+// ------------------ 3. 绘制工具 ------------------
+const drawC = document.getElementById('drawCanvas');
+const dctx = drawC.getContext('2d');
+let drawing = false;
+let tool = document.getElementById('tool');
+let color = document.getElementById('color');
+let size = document.getElementById('size');
+let undoStack = [];
+
+function pushState(){
+  try{
+    const img = drawC.toDataURL();
+    undoStack.push(img);
+    if(undoStack.length>50) undoStack.shift();
+  }catch(e){}
+}
+function restoreState(){
+  const data = undoStack.pop();
+  if(!data) return;
+  const img = new Image();
+  img.onload = ()=> {
+    dctx.clearRect(0,0,drawC.width,drawC.height);
+    dctx.drawImage(img,0,0);
+  };
+  img.src = data;
+}
+
+dctx.fillStyle = '#02131a';
+dctx.fillRect(0,0,drawC.width,drawC.height);
+
+drawC.addEventListener('pointerdown', (e)=>{
+  drawing = true;
+  pushState();
+  dctx.lineCap = 'round';
+  dctx.lineJoin = 'round';
+  dctx.lineWidth = size.value;
+  if(tool.value === 'eraser'){
+    dctx.globalCompositeOperation = 'destination-out';
+  }else{
+    dctx.globalCompositeOperation = 'source-over';
+    dctx.strokeStyle = color.value;
+    dctx.fillStyle = color.value;
+  }
+  const r = drawC.getBoundingClientRect();
+  dctx.beginPath();
+  dctx.moveTo((e.clientX - r.left)*(drawC.width/r.width), (e.clientY - r.top)*(drawC.height/r.height));
+  drawC.setPointerCapture(e.pointerId);
+});
+drawC.addEventListener('pointermove', (e)=>{
+  if(!drawing) return;
+  const r = drawC.getBoundingClientRect();
+  dctx.lineTo((e.clientX - r.left)*(drawC.width/r.width), (e.clientY - r.top)*(drawC.height/r.height));
+  dctx.stroke();
+});
+drawC.addEventListener('pointerup', (e)=>{
+  drawing = false;
+  try{ drawC.releasePointerCapture(e.pointerId);}catch{}
+});
+document.getElementById('undo').addEventListener('click', restoreState);
+document.getElementById('clear').addEventListener('click', ()=>{
+  pushState();
+  dctx.fillStyle = '#02131a';
+  dctx.fillRect(0,0,drawC.width,drawC.height);
+});
+window.addEventListener('keydown', (e)=>{ if((e.ctrlKey||e.metaKey) && e.key==='z'){ restoreState(); } });
+
+// ------------------ 4. 滤镜对比 ------------------
+const fC = document.getElementById('filterCanvas');
+const fCtx = fC.getContext('2d');
+const fCSS = document.getElementById('filterCanvasCSS');
+const fCSSCtx = fCSS.getContext('2d');
+
+function drawFilterSource(ctx){
+  // draw an image-like scene
+  ctx.clearRect(0,0,fC.width,fC.height);
+  ctx.fillStyle = '#022';
+  ctx.fillRect(0,0,fC.width,fC.height);
+  for(let i=0;i<6;i++){
+    ctx.fillStyle = `hsl(${i*50},80%,60%)`;
+    ctx.fillRect(20 + i*48, 40 + (i%2)*20, 40, 120);
+  }
+  // text
+  ctx.fillStyle = '#fff';
+  ctx.font = '20px sans-serif';
+  ctx.fillText('滤镜示例', 12, 190);
+}
+drawFilterSource(fCtx);
+drawFilterSource(fCSSCtx);
+
+function applyFilter(){
+  const type = document.getElementById('filterType').value;
+  const val = document.getElementById('filterRange').value;
+  // CSS filter on second canvas
+  let css = '';
+  if(type==='blur') css = `blur(${(val/30).toFixed(2)}px)`;
+  if(type==='grayscale') css = `grayscale(${(val/100).toFixed(2)})`;
+  if(type==='sepia') css = `sepia(${(val/100).toFixed(2)})`;
+  if(type==='contrast') css = `contrast(${(100+val)/100})`;
+  fCSS.style.filter = css;
+
+  // Canvas2D filter on first canvas (supported in modern browsers)
+  let canvasFilter = '';
+  if(type==='blur') canvasFilter = `blur(${(val/30).toFixed(2)}px)`;
+  if(type==='grayscale') canvasFilter = `grayscale(${(val/100).toFixed(2)})`;
+  if(type==='sepia') canvasFilter = `sepia(${(val/100).toFixed(2)})`;
+  if(type==='contrast') canvasFilter = `contrast(${(100+val)/100})`;
+  try{
+    fCtx.save();
+    fCtx.clearRect(0,0,fC.width,fC.height);
+    fCtx.filter = canvasFilter;
+    drawFilterSource(fCtx);
+    fCtx.filter = 'none';
+    fCtx.restore();
+  }catch(e){
+    // fallback: redraw without filter
+    drawFilterSource(fCtx);
+  }
+}
+document.getElementById('applyFilter').addEventListener('click', applyFilter);
+document.getElementById('filterRange').addEventListener('input', applyFilter);
+document.getElementById('filterType').addEventListener('change', applyFilter);
+
+// initialize
+applyFilter();
+
+// ------------------ Download current document content (this file) ------------------
+const downloadLink = document.getElementById('downloadLink');
+// Build blob from current document HTML
+function buildBlobAndLink(){
+  const serializer = new XMLSerializer();
+  const docStr = '<!doctype html>\\n' + serializer.serializeToString(document.documentElement);
+  const blob = new Blob([docStr], {type:'text/html'});
+  const url = URL.createObjectURL(blob);
+  downloadLink.href = url;
+}
+buildBlobAndLink();
+// update periodically to include canvas drawn states if user wants latest snapshot
+setInterval(buildBlobAndLink, 4000);
+</script>
+</body>
+</html>

@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>HTML 小游戏关卡打光技巧教程（示例 + 代码）</title>
+  <style>
+    :root{--bg:#0f1720;--card:#0b1220;--accent:#7dd3fc;--muted:#9aa6b2;--panel:#0b1520}
+    html,body{height:100%;margin:0;font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Helvetica Neue", Arial; background:linear-gradient(180deg,#07101a 0%, #08131a 100%);color:#e6eef6}
+    .wrap{max-width:1100px;margin:28px auto;padding:24px}
+    header{display:flex;gap:18px;align-items:center}
+    header h1{margin:0;font-size:20px}
+    header p{margin:0;color:var(--muted);font-size:13px}
+    .grid{display:grid;grid-template-columns:1fr 420px;gap:18px;margin-top:18px}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.04);padding:16px;border-radius:10px}
+    pre{background:#04111a;border-radius:8px;padding:12px;overflow:auto;font-size:13px}
+    code{font-family:SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace;color:#cde}
+    .demo{display:flex;flex-direction:column;gap:12px}
+    canvas{border-radius:6px;border:1px solid rgba(255,255,255,0.04);background:#0a2530}
+    .controls{display:flex;gap:8px;align-items:center}
+    button.copy{background:transparent;color:var(--accent);border:1px solid rgba(125,211,252,0.12);padding:6px 10px;border-radius:6px;cursor:pointer}
+    footer{margin-top:18px;color:var(--muted);font-size:13px}
+    .section-title{font-weight:600;margin:10px 0}
+    ul{color:var(--muted)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>HTML 小游戏关卡打光技巧教程（含可运行示例）</h1>
+        <p>包含：Canvas2D lightmap 示例、阴影投射说明、进阶建议与优化技巧（可直接运行与复制）</p>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <h2 class="section-title">简介与思路</h2>
+        <p>本文件演示一个实用且易上手的方案：<strong>Canvas2D Lightmap + 阴影投射</strong>。核心流程：</p>
+        <ul>
+          <li>把场景（背景、障碍物）绘制到主 canvas。</li>
+          <li>在离屏 lightmap canvas 上为每个光源绘制光晕（radial gradient）。</li>
+          <li>对障碍物从光源方向投射长多边形来“挖掉”光照，产生阴影效果。</li>
+          <li>将 lightmap 以 <code>multiply</code> 或 <code>screen</code> 等混合模式合成到主场景。</li>
+        </ul>
+
+        <h3 class="section-title">适用场景</h3>
+        <ul>
+          <li>2D 像素风或平面游戏（不需要物理光照的快速氛围）。</li>
+          <li>需要多光源、动态移动光（手电筒、火把、区域光）但不想用 WebGL。</li>
+        </ul>
+
+        <h3 class="section-title">性能要点（实践技巧）</h3>
+        <ul>
+          <li>限制光源半径与数量（只处理屏幕内或靠近玩家的光源）。</li>
+          <li>把静态光烘焙到一张预计算的 lightmap（大幅节省实时计算）。</li>
+          <li>避免频繁使用 <code>getImageData</code>；优先使用合成与离屏 canvas。</li>
+          <li>使用较低分辨率的 lightmap（然后 scale up）实现软阴影视觉效果，平衡性能/质量。</li>
+        </ul>
+
+        <h3 class="section-title">可扩展方向</h3>
+        <ul>
+          <li>用 WebGL/three.js 实现法线贴图与 per-pixel 着色器（更真实）。</li>
+          <li>将 shadow casting 改为基于 raycasting 的精确阴影（物体多边形复杂时效果更好）。</li>
+        </ul>
+
+        <h2 class="section-title">完整可运行示例（复制到 .html 运行）</h2>
+        <p>下面代码可直接保存为 <code>lighting_demo.html</code> 并在浏览器打开：右侧为实时预览。</p>
+        <pre id="codeBlock"><code>&lt;!-- 省略: 示例代码在页面右侧可复制 --&gt;</code></pre>
+        <div style="margin-top:8px;display:flex;gap:8px;align-items:center">
+          <button class="copy" id="copyBtn">复制示例代码</button>
+          <span style="color:var(--muted);font-size:13px">点击画布或移动鼠标来交互，点击“添加点光源”以增加光源。</span>
+        </div>
+
+        <h3 class="section-title">常见问题</h3>
+        <ul>
+          <li>Q：软阴影如何做更自然？ A：可使用多层渐进的模糊（离屏低分辨率 blur）或在 WebGL 中使用 PCF/blurred shadow maps。</li>
+          <li>Q：Canvas2D 在移动端卡？ A：降低 lightmap 分辨率、减少 blur、限制光源数或者烘焙。</li>
+        </ul>
+
+        <footer>需要 three.js 的法线贴图示例或把此 demo 改为手电筒/聚光灯版本吗？告诉我我来直接改。</footer>
+      </div>
+
+      <div class="card demo">
+        <h2 class="section-title">实时演示</h2>
+        <canvas id="scene" width="800" height="520"></canvas>
+        <div class="controls">
+          <button id="addLight">添加点光源</button>
+          <label style="color:var(--muted)"><input id="softShadows" type="checkbox" checked> 软阴影（近似）</label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  // 以下为 demo 具体实现：Canvas2D Lightmap + 阴影投射
+  const canvas = document.getElementById('scene');
+  const ctx = canvas.getContext('2d');
+  const lightCanvas = document.createElement('canvas');
+  lightCanvas.width = canvas.width;
+  lightCanvas.height = canvas.height;
+  const lctx = lightCanvas.getContext('2d');
+
+  // 初始光源与障碍物
+  let lights = [
+    {x: 250, y: 150, r: 220, intensity: 1.0, color: '255,230,200'},
+    {x: 550, y: 320, r: 300, intensity: 0.9, color: '200,220,255'}
+  ];
+
+  let obstacles = [
+    [{x:150,y:220},{x:260,y:200},{x:300,y:260},{x:180,y:300}],
+    [{x:420,y:120},{x:560,y:120},{x:560,y:180},{x:420,y:190}],
+    [{x:520,y:320},{x:620,y:320},{x:640,y:420},{x:500,y:420}]
+  ];
+
+  let mouse = {x:400,y:250};
+  canvas.addEventListener('mousemove', e => {
+    const rect = canvas.getBoundingClientRect();
+    mouse.x = (e.clientX - rect.left);
+    mouse.y = (e.clientY - rect.top);
+    // 演示：第一个光源跟随鼠标
+    lights[0].x = mouse.x; lights[0].y = mouse.y;
+  });
+
+  document.getElementById('addLight').addEventListener('click', () => {
+    lights.push({x: mouse.x, y: mouse.y, r: 260, intensity: 0.95, color: '255,255,200'});
+  });
+
+  function drawScene(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    // 背景
+    const g = ctx.createLinearGradient(0,0,0,canvas.height);
+    g.addColorStop(0,'#0b2b3a'); g.addColorStop(1,'#07121b');
+    ctx.fillStyle = g; ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    // 地面格子（装饰）
+    ctx.save(); ctx.globalAlpha = 0.06; ctx.fillStyle = '#000';
+    for(let x=0;x<canvas.width;x+=40){ for(let y=0;y<canvas.height;y+=40){ ctx.fillRect(x+2,y+2,36,36); }}
+    ctx.restore();
+
+    // 障碍物
+    for(const poly of obstacles){
+      ctx.beginPath(); ctx.moveTo(poly[0].x, poly[0].y);
+      for(let i=1;i<poly.length;i++) ctx.lineTo(poly[i].x, poly[i].y);
+      ctx.closePath(); ctx.fillStyle = '#39434e'; ctx.fill();
+      ctx.strokeStyle = '#577'; ctx.lineWidth = 2; ctx.stroke();
+    }
+
+    // 示例物体
+    ctx.beginPath(); ctx.fillStyle = '#d8b'; ctx.arc(360,380,20,0,Math.PI*2); ctx.fill();
+  }
+
+  function renderLightmap(){
+    // 清空 lightmap
+    lctx.clearRect(0,0,lightCanvas.width, lightCanvas.height);
+    lctx.fillStyle = 'rgba(0,0,0,1)'; lctx.fillRect(0,0,lightCanvas.width, lightCanvas.height);
+
+    for(const light of lights){
+      const grad = lctx.createRadialGradient(light.x, light.y, 0, light.x, light.y, light.r);
+      const c = light.color || '255,255,255';
+      grad.addColorStop(0, `rgba(${c}, ${light.intensity})`);
+      grad.addColorStop(0.6, `rgba(${c}, ${0.12 * light.intensity})`);
+      grad.addColorStop(1, `rgba(0,0,0,0)`);
+      lctx.globalCompositeOperation = 'lighter';
+      lctx.fillStyle = grad;
+      lctx.beginPath(); lctx.arc(light.x, light.y, light.r, 0, Math.PI*2); lctx.fill();
+
+      // 阴影投射
+      castShadowsFromLight(light);
+    }
+
+    // 合成
+    ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(lightCanvas,0,0); ctx.restore();
+  }
+
+  function castShadowsFromLight(light){
+    const EXT = 2500; // 投影延长
+    for(const poly of obstacles){
+      // 生成投影多边形：对 poly 的每个顶点做方向向外延长
+      let shadowPoly = [];
+      for(const v of poly){
+        const dx = v.x - light.x; const dy = v.y - light.y;
+        const len = Math.sqrt(dx*dx + dy*dy) || 1; const ux = dx/len; const uy = dy/len;
+        shadowPoly.push({x: v.x, y: v.y});
+        shadowPoly.push({x: v.x + ux*EXT, y: v.y + uy*EXT});
+      }
+
+      // 在 lightCanvas 上挖空光照以生成阴影
+      lctx.save(); lctx.globalCompositeOperation = 'destination-out';
+      lctx.beginPath(); lctx.moveTo(shadowPoly[0].x, shadowPoly[0].y);
+      for(let i=1;i<shadowPoly.length;i++) lctx.lineTo(shadowPoly[i].x, shadowPoly[i].y);
+      lctx.closePath(); lctx.fillStyle = 'rgba(0,0,0,0.98)'; lctx.fill(); lctx.restore();
+
+      // 软阴影近似：使用 blur（低性能，按需开启）
+      const soft = document.getElementById('softShadows').checked;
+      if(soft){
+        lctx.save(); lctx.globalCompositeOperation = 'destination-out';
+        lctx.beginPath(); lctx.moveTo(shadowPoly[0].x, shadowPoly[0].y);
+        for(let i=1;i<shadowPoly.length;i++) lctx.lineTo(shadowPoly[i].x, shadowPoly[i].y);
+        lctx.closePath(); lctx.fillStyle = 'rgba(0,0,0,0.6)';
+        lctx.filter = 'blur(12px)'; lctx.fill(); lctx.filter = 'none'; lctx.restore();
+      }
+    }
+  }
+
+  function loop(){ drawScene(); renderLightmap(); requestAnimationFrame(loop); }
+  loop();
+
+  // 复制代码按钮功能：提取 demo 源（将页面中重要段落组合成独立文件）
+  document.getElementById('copyBtn').addEventListener('click', async () => {
+    // 这里我们构建一个可下载的完整 HTML 文本并复制到剪贴板
+    const blobContent = `<!doctype html>\n<html lang="zh-CN">\n<head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>lighting_demo.html</title><style>html,body{height:100%;margin:0;background:#07121b;color:#eef;font-family:Arial;}canvas{display:block;margin:12px auto;border:1px solid rgba(255,255,255,0.04);}</style></head><body>\n\n<canvas id="scene" width="800" height="520"></canvas>\n<script>\n${encodeURIComponent((function(){
+      // build the inner demo script by serializing functions/content
+    }).toString())}\n</script>\n</body>\n</html>`;
+    try{
+      await navigator.clipboard.writeText(blobContent);
+      alert('示例 HTML 内容已复制到剪贴板，你可以粘贴到文件并保存为 lighting_demo.html');
+    }catch(e){
+      alert('无法复制到剪贴板，请手动复制页面代码。');
+    }
+  });
+  </script>
+</body>
+</html>
+

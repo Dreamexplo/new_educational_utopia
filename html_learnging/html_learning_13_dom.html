@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<!-- 声明HTML5文档类型 -->
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <!-- 支持中文 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- 移动适配 -->
+  <title>DOM 可视化：AI艺术与DOM教程</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Chart.js：绘制DOM树 -->
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    /* CSS重置 */
+
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(to bottom, #111, #333);
+      color: #fff;
+      min-height: 200vh;
+      overflow-x: hidden;
+      padding: 20px;
+      animation: fadeIn 1s ease-in;
+    }
+    /* 页面主体：渐变暗黑背景，长页面，淡入动画 */
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    /* 淡入动画 */
+
+    #bg-image {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.2;
+      z-index: -1;
+    }
+    /* 背景图：全屏，半透明 */
+
+    #audio-controls {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      z-index: 1000;
+    }
+    /* 音频控件：右上角 */
+
+    button {
+      padding: 8px 16px;
+      background: #007acc;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: transform 0.3s, box-shadow 0.3s;
+    }
+    /* 按钮：蓝色，圆角，浮动动画 */
+
+    button:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 5px 10px rgba(0, 122, 204, 0.5);
+    }
+    /* 按钮hover：上移，蓝色阴影 */
+
+    #content {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+      background: rgba(0, 0, 0, 0.8);
+      border-radius: 10px;
+      box-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+    }
+    /* 内容容器：居中，半透明，圆角，阴影 */
+
+    h1, h2 {
+      text-align: center;
+      text-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+      margin-bottom: 20px;
+    }
+    /* 标题：青色阴影 */
+
+    #dom-tree {
+      width: 100%;
+      height: 400px;
+      margin: 20px 0;
+      background: #000;
+      border-radius: 10px;
+      padding: 10px;
+    }
+    /* DOM树画布：黑色背景，圆角 */
+
+    #dynamic-node {
+      margin: 20px 0;
+      padding: 10px;
+      background: #28a745;
+      border-radius: 5px;
+      animation: float 0.5s ease-in-out;
+    }
+    /* 动态节点：绿色背景，浮动动画 */
+
+    @keyframes float {
+      0% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+      100% { transform: translateY(0); }
+    }
+    /* 浮动动画 */
+
+    pre {
+      background: #000;
+      color: #0f0;
+      padding: 15px;
+      border-radius: 5px;
+      overflow-x: auto;
+      box-shadow: inset 0 2px 4px rgba(0, 255, 0, 0.1);
+    }
+    /* 代码块：绿色文字，黑色背景，内阴影 */
+
+    code {
+      background: #000;
+      color: #0f0;
+      padding: 2px 4px;
+      border-radius: 3px;
+    }
+    /* 行内代码：绿色文字 */
+
+    p {
+      line-height: 1.6;
+    }
+    /* 段落：优化行高 */
+  </style>
+</head>
+<body>
+  <!-- 背景音乐 -->
+  <audio id="bg-music" loop>
+    <source src="https://raw.githubusercontent.com/Dreamexplo/html_test/main/audio/Cryptic-Coolosity.mp3" type="audio/mp3">
+    <!-- 背景音乐：循环播放 -->
+  </audio>
+
+  <!-- 背景图 -->
+  <img id="bg-image" src="https://raw.githubusercontent.com/Dreamexplo/html_test/main/image/game_cover.png" alt="AI艺术背景" crossorigin="anonymous" onerror="this.style.display='none';">
+  <!-- 背景图：GitHub Raw URL，错误处理 -->
+
+  <!-- 音频控件 -->
+  <div id="audio-controls">
+    <button onclick="toggleMusic()">🔊 音乐</button>
+  </div>
+
+  <!-- 内容区域 -->
+  <div id="content">
+    <h1>🎨 DOM 可视化：AI艺术与DOM教程</h1>
+    <p>探索 DOM 的树形结构，结合 AI 艺术主题！点击按钮添加/删除节点，滚轮缩放 DOM 树，体验动态交互。</p>
+
+    <div class="section">
+      <h2>DOM 树可视化</h2>
+      <p>以下是动态 DOM 树，展示页面结构。滚轮缩放，鼠标悬停查看节点信息。</p>
+      <canvas id="dom-tree"></canvas>
+      <!-- Chart.js 画布：绘制DOM树 -->
+      <button onclick="addNode()">添加节点</button>
+      <button onclick="removeNode()">删除节点</button>
+      <!-- 按钮：动态操作DOM -->
+    </div>
+
+    <div id="dynamic-node">动态节点：AI生成艺术示例</div>
+    <!-- 动态节点：可添加/删除 -->
+
+    <div class="section">
+      <h2>DOM 基础教程</h2>
+      <h3>1. DOM 定义</h3>
+      <p>DOM（文档对象模型）是 HTML 的树形结构接口，通过 <code>window.document</code> 访问。示例结构：</p>
+      <pre>
+&lt;html&gt;
+  &lt;body&gt;
+    &lt;div id="app"&gt;Hello, &lt;span&gt;World&lt;/span&gt;&lt;/div&gt;
+  &lt;/body&gt;
+&lt;/html&gt;
+      </pre>
+      <!-- 示例HTML结构 -->
+
+      <h3>2. 核心操作</h3>
+      <p>查询、修改、添加、删除节点，结合事件实现交互。</p>
+      <pre>
+document.getElementById('btn').addEventListener('click', () => {
+  const div = document.createElement('div');
+  div.textContent = 'New Node';
+  document.body.appendChild(div);
+});
+      </pre>
+      <!-- 代码示例：动态添加节点 -->
+
+      <h3>3. 与窗口配合</h3>
+      <p>通过 <code>window.document</code> 访问 DOM，结合事件（如滚轮）实现动态效果：</p>
+      <pre>
+window.addEventListener('wheel', (e) => {
+  const scale = e.deltaY > 0 ? 0.9 : 1.1;
+  document.getElementById('app').style.transform = `scale(${scale})`;
+});
+      </pre>
+      <!-- 代码示例：滚轮缩放 -->
+
+      <h3>4. 注意事项</h3>
+      <ul>
+        <li><strong>性能</strong>：避免频繁操作 DOM，使用 DocumentFragment。</li>
+        <li><strong>兼容性</strong>：现代浏览器支持标准 API，旧 IE 需 polyfill。</li>
+        <li><strong>体验</strong>：添加动画（如下方浮动效果），确保可访问性。</li>
+      </ul>
+    </div>
+
+    <div class="section">
+      <h2>AI 艺术与 DOM</h2>
+      <p>DOM 动态操作可展示 AI 生成的艺术内容（如绘画、音乐）。上方按钮添加/删除节点，模拟 AI 艺术作品的动态更新！</p>
+    </div>
+  </div>
+
+  <script>
+    const bgMusic = document.getElementById('bg-music');
+    let scale = 1; // 画布缩放比例
+    let nodeCount = 1; // 动态节点计数
+
+    // 播放音乐
+    bgMusic.play().catch(e => console.log('音乐播放失败：', e));
+    /* 自动播放，捕获错误 */
+
+    // 切换音乐
+    function toggleMusic() {
+      if (bgMusic.paused) {
+        bgMusic.play();
+      } else {
+        bgMusic.pause();
+      }
+    }
+    /* 音乐开关 */
+
+    // 初始化 Chart.js DOM 树
+    const ctx = document.getElementById('dom-tree').getContext('2d');
+    let chart = new Chart(ctx, {
+      type: 'tree',
+      data: {
+        nodes: [
+          { id: 'document', label: 'document', parent: '' },
+          { id: 'html', label: 'html', parent: 'document' },
+          { id: 'body', label: 'body', parent: 'html' },
+          { id: 'content', label: 'div#content', parent: 'body' },
+          { id: 'node1', label: 'div#dynamic-node', parent: 'content' }
+        ],
+        edges: [
+          { from: 'document', to: 'html' },
+          { from: 'html', to: 'body' },
+          { from: 'body', to: 'content' },
+          { from: 'content', to: 'node1' }
+        ]
+      },
+      options: {
+        layout: { tree: { orientation: 'vertical' } },
+        plugins: {
+          tooltip: {
+            callbacks: {
+              label: (context) => `节点: ${context.raw.label}`
+            }
+          }
+        }
+      }
+    });
+    /* Chart.js 配置：绘制DOM树，垂直布局，悬停显示节点信息 */
+
+    // 添加节点
+    function addNode() {
+      nodeCount++;
+      const newNode = { id: `node${nodeCount}`, label: `div#node${nodeCount}`, parent: 'content' };
+      chart.data.nodes.push(newNode);
+      chart.data.edges.push({ from: 'content', to: `node${nodeCount}` });
+      chart.update();
+      /* 更新DOM树：添加新节点并重绘 */
+      const div = document.createElement('div');
+      div.id = `node${nodeCount}`;
+      div.textContent = `动态节点 ${nodeCount}`;
+      div.className = 'dynamic-node';
+      document.getElementById('content').appendChild(div);
+      /* 添加DOM节点到页面 */
+    }
+
+    // 删除节点
+    function removeNode() {
+      if (nodeCount > 1) {
+        chart.data.nodes = chart.data.nodes.filter(node => node.id !== `node${nodeCount}`);
+        chart.data.edges = chart.data.edges.filter(edge => edge.to !== `node${nodeCount}`);
+        chart.update();
+        /* 更新DOM树：删除最新节点 */
+        const node = document.getElementById(`node${nodeCount}`);
+        if (node) node.remove();
+        /* 删除页面DOM节点 */
+        nodeCount--;
+      }
+    }
+
+    // 滚轮缩放画布
+    document.getElementById('dom-tree').addEventListener('wheel', (e) => {
+      e.preventDefault();
+      scale += e.deltaY > 0 ? -0.1 : 0.1;
+      scale = Math.max(0.5, Math.min(scale, 2));
+      document.getElementById('dom-tree').style.transform = `scale(${scale})`;
+      /* 滚轮缩放：调整画布scale，范围0.5-2 */
+    }, { passive: false });
+  </script>
+</body>
+</html>
